@@ -1,4 +1,4 @@
-import { isCellIndex, newRound } from "./game";
+import { isCellIndex, newRound, sanitisePlayerName } from "./game";
 import {
   CELL_COUNT,
   DEFAULT_DIFFICULTY,
@@ -11,6 +11,7 @@ import {
   type GameState,
   type Mode,
   type Outcome,
+  type PlayerNames,
   type Scoreboards,
   type Scores,
   type Side,
@@ -40,6 +41,7 @@ export function parseGame(text: unknown): Game {
     mode,
     playerSide: readPlayerSide(stored.playerSide),
     difficulty: readDifficulty(stored.difficulty),
+    playerNames: readPlayerNames(stored.playerNames),
     scoreboards: readScoreboards(stored.scoreboards),
     starters,
   };
@@ -119,6 +121,22 @@ function readDifficulty(value: unknown): Difficulty {
     default:
       return DEFAULT_DIFFICULTY;
   }
+}
+
+/**
+ * The stored Player names, with the Side's default name for whichever one is missing, not a
+ * string or empty.
+ *
+ * A stored name is tidied exactly as a rename tidies it, so a name saved by an older build
+ * that was never cut to length is cut on the way back in.
+ */
+function readPlayerNames(value: unknown): PlayerNames {
+  const playerNames = asRecord(value);
+
+  return {
+    rocket: sanitisePlayerName(playerNames.rocket, "rocket"),
+    asteroid: sanitisePlayerName(playerNames.asteroid, "asteroid"),
+  };
 }
 
 /** The stored outcome, or null when it does not fit the Board it was stored with. */

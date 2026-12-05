@@ -1,24 +1,26 @@
-import type { Mode, Scores, Side } from "@/lib/engine";
+import type { Mode, PlayerNames, Scores } from "@/lib/engine";
 
 type ScoreboardProps = {
   scores: Scores;
   mode: Mode;
+  /** The name of each Side's Player. Scores stay on the Side, so a rename never moves them. */
+  playerNames: PlayerNames;
   onResetScores: () => void;
 };
 
 /**
- * The Scoreboard of one Mode: the Wins of each Side, the number of Draws, and the control
- * that clears the tally. Styled in a later ticket through its class names.
+ * The Scoreboard of one Mode: the Wins of each Side under its Player's name, the number of
+ * Draws, and the control that clears the tally.
  */
-export function Scoreboard({ scores, mode, onResetScores }: ScoreboardProps) {
+export function Scoreboard({ scores, mode, playerNames, onResetScores }: ScoreboardProps) {
   return (
     <div className="scoreboard" data-mode={mode}>
       <div className="scoreboard__side" data-side="rocket">
-        <span className="scoreboard__name">{sideName("rocket")}</span>
+        <span className="scoreboard__name">{playerNames.rocket}</span>
         <span className="scoreboard__score">{scores.rocket}</span>
       </div>
       <div className="scoreboard__side" data-side="asteroid">
-        <span className="scoreboard__name">{sideName("asteroid")}</span>
+        <span className="scoreboard__name">{playerNames.asteroid}</span>
         <span className="scoreboard__score">{scores.asteroid}</span>
       </div>
       <p className="scoreboard__draws">
@@ -29,9 +31,4 @@ export function Scoreboard({ scores, mode, onResetScores }: ScoreboardProps) {
       </button>
     </div>
   );
-}
-
-/** A Side's name, until ticket 08 lets its Player rename it. */
-function sideName(side: Side): string {
-  return side === "rocket" ? "Rocket" : "Asteroid";
 }

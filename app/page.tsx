@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Board } from "@/components/Board";
 import { DifficultySelector } from "@/components/DifficultySelector";
+import { EditableName } from "@/components/EditableName";
 import { LiveRegion } from "@/components/LiveRegion";
 import { ModeSelector } from "@/components/ModeSelector";
 import { ResultMessage } from "@/components/ResultMessage";
@@ -17,11 +18,13 @@ import {
   newGame,
   otherSide,
   placeMark,
+  renamePlayer,
   resetScores,
   switchMode,
   type Game,
   type GameState,
   type Mode,
+  type PlayerNames,
   type Side,
 } from "@/lib/engine";
 import { browserStorage, loadGame, saveGame } from "@/lib/storage";
@@ -81,13 +84,29 @@ export default function Home() {
     setGame((current) => (isComputerTurn(current) ? current : placeMark(current, cellIndex)));
   }
 
+  function handleRename(side: Side, name: string) {
+    setGame((current) => renamePlayer(current, side, name));
+  }
+
   return (
     <main data-outcome={round.outcome.status}>
       <h1>Rocket vs Asteroid</h1>
       <p>
-        {describeRound(round)} · Starter: {sideName(starter)}
+        {describeRound(round, game.playerNames)} · Starter: {game.playerNames[starter]}
       </p>
-      <LiveRegion message={describeRound(round)} />
+      <div className="editable-names" role="group" aria-label="Player names">
+        <EditableName
+          side="rocket"
+          name={game.playerNames.rocket}
+          onRename={(name) => handleRename("rocket", name)}
+        />
+        <EditableName
+          side="asteroid"
+          name={game.playerNames.asteroid}
+          onRename={(name) => handleRename("asteroid", name)}
+        />
+      </div>
+      <LiveRegion message={describeRound(round, game.playerNames)} />
       <ModeSelector
         mode={game.mode}
         playerSide={game.playerSide}
@@ -106,12 +125,13 @@ export default function Home() {
       <Board
         board={round.board}
         activeSide={accentSide}
+        playerNames={game.playerNames}
         winningLine={winningLine}
         locked={isComputerTurn(game)}
         onPlaceMark={handlePlaceMark}
       />
       {round.outcome.status !== "in-progress" && (
-        <ResultMessage outcome={round.outcome} />
+        <ResultMessage outcome={round.outcome} playerNames={game.playerNames} />
       )}
       <button type="button" onClick={() => setGame((current) => newGame(current))}>
         New Game
@@ -119,6 +139,7 @@ export default function Home() {
       <Scoreboard
         scores={game.scoreboards[game.mode]}
         mode={game.mode}
+        playerNames={game.playerNames}
         onResetScores={() => setGame((current) => resetScores(current, current.mode))}
       />
     </main>
@@ -137,18 +158,14 @@ function playComputerMove(game: Game): Game {
   return cellIndex === null ? game : placeMark(game, cellIndex);
 }
 
-function sideName(side: Side): string {
-  return side === "rocket" ? "Rocket" : "Asteroid";
-}
-
-/** Whose turn it is, or how the Round ended. */
-function describeRound(round: GameState): string {
+/** Whose turn it is, or how the Round ended, in the names the two Players go by. */
+function describeRound(round: GameState, playerNames: PlayerNames): string {
   switch (round.outcome.status) {
     case "win":
-      return `${sideName(round.outcome.side)} wins`;
+      return `${playerNames[round.outcome.side]} wins`;
     case "draw":
       return "Draw";
     default:
-      return `${sideName(round.activeSide)} to move`;
+      return `${playerNames[round.activeSide]} to move`;
   }
 }

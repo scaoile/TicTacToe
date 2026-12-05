@@ -2,13 +2,16 @@ import {
   CELL_COUNT,
   DEFAULT_DIFFICULTY,
   DEFAULT_MODE,
+  DEFAULT_PLAYER_NAMES,
   DEFAULT_PLAYER_SIDE,
+  MAX_PLAYER_NAME_LENGTH,
   type Board,
   type Difficulty,
   type Game,
   type GameState,
   type Mode,
   type Outcome,
+  type PlayerNames,
   type Scoreboards,
   type Scores,
   type Side,
@@ -51,7 +54,8 @@ export function newRound(starter: Side = "rocket"): GameState {
 
 /**
  * Starts a Game: a Round in the default Mode, a clean Scoreboard for each Mode, Rocket as
- * the Starter of each Mode, Rocket as the Side the person plays and the default Difficulty.
+ * the Starter of each Mode, Rocket as the Side the person plays, the default Difficulty and
+ * each Side's Player named after its Side.
  */
 export function createGame(): Game {
   return {
@@ -59,6 +63,7 @@ export function createGame(): Game {
     mode: DEFAULT_MODE,
     playerSide: DEFAULT_PLAYER_SIDE,
     difficulty: DEFAULT_DIFFICULTY,
+    playerNames: DEFAULT_PLAYER_NAMES,
     scoreboards: zeroScoreboards(),
     starters: FIRST_STARTERS,
   };
@@ -115,6 +120,36 @@ export function chooseDifficulty(game: Game, difficulty: Difficulty): Game {
   if (difficulty === game.difficulty) return game;
 
   return { ...game, difficulty };
+}
+
+/**
+ * Renames the Player of a Side.
+ *
+ * Scores belong to the Side, so a rename touches neither Scoreboard, neither Starter, nor the
+ * Round being played: fixing a typo never costs a tally. A name that comes back unchanged
+ * leaves the Game as it is.
+ */
+export function renamePlayer(game: Game, side: Side, name: string): Game {
+  const playerName = sanitisePlayerName(name, side);
+  if (playerName === game.playerNames[side]) return game;
+
+  return { ...game, playerNames: withPlayerName(game.playerNames, side, playerName) };
+}
+
+/**
+ * The name that is kept when `name` is given for the Player of `side`.
+ *
+ * It is tidied as it comes in: whitespace around it goes, a run of whitespace inside it
+ * becomes one space, and anything past `MAX_PLAYER_NAME_LENGTH` is dropped. Tidying can leave
+ * nothing behind, so a name that is empty once tidied falls back to the Side's default name —
+ * a Player always has a name to be announced by.
+ */
+export function sanitisePlayerName(name: unknown, side: Side): string {
+  const tidied = typeof name === "string" ? name.trim().replace(/\s+/g, " ") : "";
+  if (tidied === "") return DEFAULT_PLAYER_NAMES[side];
+
+  // Cutting at the limit can land on the space between two words, which is not worth keeping.
+  return tidied.slice(0, MAX_PLAYER_NAME_LENGTH).trimEnd();
 }
 
 /**
@@ -234,6 +269,13 @@ function withStarter(starters: Starters, mode: Mode, starter: Side): Starters {
   return mode === "two-player"
     ? { ...starters, "two-player": starter }
     : { ...starters, "vs-computer": starter };
+}
+
+/** The Player names with one Side's Player renamed. */
+function withPlayerName(playerNames: PlayerNames, side: Side, playerName: string): PlayerNames {
+  return side === "rocket"
+    ? { ...playerNames, rocket: playerName }
+    : { ...playerNames, asteroid: playerName };
 }
 
 /** The Side that is not the one given: the Side the Computer takes in vs Computer Mode. */

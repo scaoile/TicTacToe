@@ -1,5 +1,5 @@
 import { useRef, useState, type KeyboardEvent } from "react";
-import type { Board as BoardCells, Cell, Side, WinningLine } from "@/lib/engine";
+import type { Board as BoardCells, Cell, PlayerNames, Side, WinningLine } from "@/lib/engine";
 import { Mark } from "./Marks";
 
 type BoardProps = {
@@ -10,6 +10,11 @@ type BoardProps = {
    * rest of the interface follows it too.
    */
   activeSide: Side;
+  /**
+   * The name of each Side's Player. A Cell is announced by the name of the Player whose
+   * Mark it holds, so the Board speaks the same names as the Scoreboard.
+   */
+  playerNames: PlayerNames;
   winningLine: WinningLine | null;
   /**
    * Whether the Board is taking a pause, for example while the Computer thinks. A locked
@@ -58,7 +63,14 @@ const DEBRIS_PARTICLES = [
  * through them and can still leave the Board with one more Tab. Enter or Space activates
  * the focused Cell, because each Cell is a real button.
  */
-export function Board({ board, activeSide, winningLine, locked = false, onPlaceMark }: BoardProps) {
+export function Board({
+  board,
+  activeSide,
+  playerNames,
+  winningLine,
+  locked = false,
+  onPlaceMark,
+}: BoardProps) {
   // A Win ends the Round with Cells still empty; from then on they stop previewing a move.
   const roundIsOver = winningLine !== null;
   // The Side that holds the Winning line, read off the Board itself.
@@ -98,7 +110,7 @@ export function Board({ board, activeSide, winningLine, locked = false, onPlaceM
               data-cell={cellIndex}
               data-winning={isWinningCell || undefined}
               tabIndex={cellIndex === tabStop ? 0 : -1}
-              aria-label={describeCell(cellIndex, cell, isWinningCell)}
+              aria-label={describeCell(cellIndex, cell, isWinningCell, playerNames)}
               aria-disabled={takesMark ? undefined : true}
               onFocus={() => setTabStop(cellIndex)}
               onKeyDown={(event) => handleCellKeyDown(event, cellIndex)}
@@ -263,16 +275,22 @@ function cellAfterKey(cellIndex: number, key: string): number | null {
   }
 }
 
-/** A Cell announced by its row, column and state, e.g. "Row 1, column 2, empty". */
-function describeCell(cellIndex: number, cell: Cell, isWinningCell: boolean): string {
+/**
+ * A Cell announced by its row, column and state, e.g. "Row 1, column 2, empty".
+ *
+ * A Cell holding a Mark is announced by the name of the Player who placed it, because that is
+ * what a person reading the Board needs to know, and it is the name the Scoreboard already
+ * uses for that Side.
+ */
+function describeCell(
+  cellIndex: number,
+  cell: Cell,
+  isWinningCell: boolean,
+  playerNames: PlayerNames,
+): string {
   const row = Math.floor(cellIndex / BOARD_SIZE) + 1;
   const column = (cellIndex % BOARD_SIZE) + 1;
-  const state = cell === null ? "empty" : sideName(cell);
+  const state = cell === null ? "empty" : playerNames[cell];
   const winning = isWinningCell ? ", part of the Winning line" : "";
   return `Row ${row}, column ${column}, ${state}${winning}`;
-}
-
-/** The name of a Side, as its Player sees it. */
-function sideName(side: Side): string {
-  return side === "rocket" ? "Rocket" : "Asteroid";
 }

@@ -648,6 +648,88 @@
   }
 
   /* -------------------------------------------------------------------------
+     The Player names. Each name is edited where it is read, in a panel above
+     the Board. The label keeps the Side's accent, so a field still reads as
+     Rocket's or Asteroid's once the name in it has been changed.
+  ------------------------------------------------------------------------- */
+  .editable-names {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem 1.25rem;
+    width: min(100% - 1.25rem, 32rem);
+    margin: clamp(0.75rem, 2.5vw, 1.25rem) auto 0;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid var(--hud-line);
+    border-radius: 0.7rem;
+    background: linear-gradient(160deg, rgb(12 18 38 / 0.7), rgb(5 8 20 / 0.78));
+  }
+
+  /* One field: the Side it names beside the name itself. On a phone the two
+     fields stack rather than squeezing both names onto one line. */
+  .editable-name {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex: 1 1 10rem;
+    min-width: 0;
+  }
+
+  .editable-name[data-side="rocket"] {
+    --side-accent: var(--accent-rocket);
+  }
+
+  .editable-name[data-side="asteroid"] {
+    --side-accent: var(--accent-asteroid);
+  }
+
+  .editable-name__label {
+    font-family: var(--font-display);
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: color-mix(in oklab, var(--side-accent) 72%, var(--hud-ink));
+  }
+
+  .editable-name__input {
+    flex: 1 1 auto;
+    /* A long name shrinks the field rather than pushing the label off the panel. */
+    min-width: 0;
+    padding: 0.28rem 0.5rem;
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--hud-ink);
+    /* A field is a control, so its boundary is held at 3:1 like a Cell's. */
+    border: 1px solid var(--hud-line-faint);
+    border-radius: 0.45rem;
+    background: rgb(6 11 26 / 0.72);
+    transition:
+      border-color 180ms ease,
+      box-shadow 180ms ease;
+  }
+
+  @media (hover: hover) {
+    .editable-name__input:hover {
+      border-color: color-mix(in oklab, var(--side-accent) 64%, transparent);
+    }
+  }
+
+  /* Keyboard focus on a field: the same bright ring on a dark halo as a Cell, in
+     the accent of the Side it names. */
+  .editable-name__input:focus-visible {
+    outline: 2px solid var(--side-accent);
+    outline-offset: 2px;
+    border-color: var(--side-accent);
+    box-shadow:
+      0 0 0 4px rgb(4 6 15 / 0.85),
+      0 0 1.2rem -0.3rem color-mix(in oklab, var(--side-accent) 55%, transparent);
+  }
+
+  /* -------------------------------------------------------------------------
      The result of the Round: mission control's readout, in the accent of the
      outcome that ended it. A Draw wears the dim ink of a lost signal.
   ------------------------------------------------------------------------- */
@@ -928,6 +1010,7 @@
 
     main:has(> .board):has(> .scoreboard) > h1,
     main:has(> .board):has(> .scoreboard) > p,
+    main:has(> .board):has(> .scoreboard) > .editable-names,
     main:has(> .board):has(> .scoreboard) > .mode-selector,
     main:has(> .board):has(> .scoreboard) > .difficulty-selector,
     main:has(> .board):has(> .scoreboard) > .result-message,
@@ -1302,6 +1385,7 @@
   .board,
   .cell,
   .cell__ghost,
+  .editable-name__input,
   button:not(.cell) {
     transition: none;
   }

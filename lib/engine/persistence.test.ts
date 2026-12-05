@@ -52,6 +52,9 @@ const BAD_DATA: readonly unknown[] = [
   '{"starters":5}',
   '{"starters":[]}',
   '{"starters":{"two-player":"moon","vs-computer":null}}',
+  '{"playerNames":"nope"}',
+  '{"playerNames":{"rocket":7,"asteroid":null}}',
+  '{"playerNames":{"rocket":"   ","asteroid":""}}',
 ];
 
 describe("serializeGame", () => {

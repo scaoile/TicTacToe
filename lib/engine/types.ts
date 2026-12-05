@@ -66,9 +66,24 @@ export type Scoreboards = Readonly<Record<Mode, Scores>>;
 export type Starters = Readonly<Record<Mode, Side>>;
 
 /**
+ * The display name of each Side's Player, keyed by Side. Scores belong to the Side, so a name
+ * is only ever a label and never a key: renaming a Player leaves every Scoreboard alone.
+ */
+export type PlayerNames = Readonly<Record<Side, string>>;
+
+/** The default Player names: each Side's Player starts out named after its Side. */
+export const DEFAULT_PLAYER_NAMES: PlayerNames = { rocket: "Rocket", asteroid: "Asteroid" };
+
+/**
+ * The longest Player name that is kept. It leaves room for a first name and a call sign while
+ * still fitting the Scoreboard's row on a 360px phone.
+ */
+export const MAX_PLAYER_NAME_LENGTH = 20;
+
+/**
  * A Game: the Round being played, wrapped around the Mode it is played in, the Side the
- * person plays there, how strongly the Computer plays, the Scoreboards it tallies into and
- * the Starter of each Mode.
+ * person plays there, how strongly the Computer plays, the names of the two Players, the
+ * Scoreboards it tallies into and the Starter of each Mode.
  */
 export interface Game {
   readonly round: GameState;
@@ -84,6 +99,8 @@ export interface Game {
    * in Two Player Mode too, so that a Mode switch keeps it. It never splits a Scoreboard.
    */
   readonly difficulty: Difficulty;
+  /** The display name of each Side's Player, which is a label only: it never splits a tally. */
+  readonly playerNames: PlayerNames;
   readonly scoreboards: Scoreboards;
   readonly starters: Starters;
 }
