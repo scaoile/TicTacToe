@@ -40,6 +40,10 @@ const BAD_DATA: readonly unknown[] = [
   '{"round":{"board":[null,null,null,null,null,null,null,null,null],"activeSide":"rocket","outcome":{"status":"win","side":"rocket","line":[7,8,9]}}}',
   '{"scoreboards":{"two-player":{"rocket":"3","asteroid":-1,"draws":1.5}}}',
   '{"scoreboards":{"two-player":null,"vs-computer":[1,2,3]}}',
+  '{"starters":"nope"}',
+  '{"starters":5}',
+  '{"starters":[]}',
+  '{"starters":{"two-player":"moon","vs-computer":null}}',
 ];
 
 describe("serializeGame", () => {
@@ -130,5 +134,33 @@ describe("parseGame", () => {
 
   it("starts from clean Scoreboards rather than filling missing tallies differently", () => {
     expect(parseGame("{}").scoreboards).toEqual(CLEAN_SCOREBOARDS);
+  });
+
+  it("round-trips the Starter each Mode reached", () => {
+    const game = play(ROCKET_WIN);
+
+    expect(parseGame(serializeGame(game)).starters).toEqual({
+      "two-player": "asteroid",
+      "vs-computer": "rocket",
+    });
+  });
+
+  it("keeps each stored Starter and falls back to Rocket for the rest", () => {
+    const restored = parseGame('{"starters":{"two-player":"asteroid"}}');
+
+    expect(restored.starters).toEqual({ "two-player": "asteroid", "vs-computer": "rocket" });
+  });
+
+  it("drops a Mode's Starter that is not a Side and keeps the other", () => {
+    const restored = parseGame('{"starters":{"two-player":"moon","vs-computer":"asteroid"}}');
+
+    expect(restored.starters).toEqual({ "two-player": "rocket", "vs-computer": "asteroid" });
+  });
+
+  it("opens the fallback Round with the stored Starter of the Mode being played", () => {
+    const restored = parseGame('{"starters":{"two-player":"asteroid"},"round":"nope"}');
+
+    expect(restored.round).toEqual({ ...createGame().round, activeSide: "asteroid" });
+    expect(restored.round.activeSide).toBe("asteroid");
   });
 });

@@ -1,6 +1,7 @@
 import { isCellIndex, newRound } from "./game";
 import {
   CELL_COUNT,
+  DEFAULT_MODE,
   type Board,
   type Cell,
   type Game,
@@ -9,6 +10,7 @@ import {
   type Scoreboards,
   type Scores,
   type Side,
+  type Starters,
   type WinningLine,
 } from "./types";
 
@@ -25,10 +27,13 @@ export function serializeGame(game: Game): string {
  */
 export function parseGame(text: unknown): Game {
   const stored = asStoredGame(text);
+  const starters = readStarters(stored.starters);
 
   return {
-    round: readRound(stored.round),
+    // A Round that cannot be read falls back to a fresh one opened by the Mode's Starter.
+    round: readRound(stored.round, starters[DEFAULT_MODE]),
     scoreboards: readScoreboards(stored.scoreboards),
+    starters,
   };
 }
 
@@ -49,15 +54,17 @@ function asRecord(value: unknown): Record<string, unknown> {
     : {};
 }
 
-/** The stored Round, or a fresh Round when the stored one is not usable. */
-function readRound(value: unknown): GameState {
+/**
+ * The stored Round, or a fresh Round opened by `starter` when the stored one is not usable.
+ */
+function readRound(value: unknown, starter: Side): GameState {
   const round = asRecord(value);
   const board = readBoard(round.board);
   const activeSide = readSide(round.activeSide);
-  if (board === null || activeSide === null) return newRound();
+  if (board === null || activeSide === null) return newRound(starter);
 
   const outcome = readOutcome(round.outcome, board);
-  return outcome === null ? newRound() : { board, activeSide, outcome };
+  return outcome === null ? newRound(starter) : { board, activeSide, outcome };
 }
 
 /** The nine stored Cells, or null when they are not nine Cells holding valid Marks. */
@@ -115,6 +122,21 @@ function readLine(value: unknown): WinningLine | null {
   if (!isCellIndex(first) || !isCellIndex(second) || !isCellIndex(third)) return null;
 
   return [first, second, third];
+}
+
+/** The stored Starters, with Rocket as the Starter of each Mode that is missing or wrong. */
+function readStarters(value: unknown): Starters {
+  const starters = asRecord(value);
+
+  return {
+    "two-player": readStarter(starters["two-player"]),
+    "vs-computer": readStarter(starters["vs-computer"]),
+  };
+}
+
+/** One Mode's stored Starter, or Rocket when it is missing or not a Side. */
+function readStarter(value: unknown): Side {
+  return readSide(value) ?? "rocket";
 }
 
 /** The stored Scoreboards, with a clean Scoreboard for each Mode that is missing. */

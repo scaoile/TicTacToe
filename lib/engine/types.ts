@@ -47,8 +47,18 @@ export interface Scores {
 /** Each Mode's Scoreboard, kept independently of the other Mode. */
 export type Scoreboards = Readonly<Record<Mode, Scores>>;
 
-/** A Game: the Round being played, wrapped around the Scoreboards it tallies into. */
+/**
+ * The Starter of each Mode: the Side that places the first Mark in that Mode's next Round.
+ * Each Mode's Starter is kept independently of the other Mode.
+ */
+export type Starters = Readonly<Record<Mode, Side>>;
+
+/**
+ * A Game: the Round being played, wrapped around the Scoreboards it tallies into and the
+ * Starter of each Mode.
+ */
 export interface Game {
   readonly round: GameState;
   readonly scoreboards: Scoreboards;
+  readonly starters: Starters;
 }

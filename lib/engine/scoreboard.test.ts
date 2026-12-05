@@ -77,8 +77,11 @@ describe("placeMark", () => {
   });
 
   it("adds up the Wins of successive Rounds", () => {
-    const game = playFrom(newGame(play(ROCKET_WIN)), ROCKET_WIN);
+    // The completed Round handed the first Mark to Asteroid, so this Win is played from
+    // second position and Rocket still takes the Round.
+    const game = playFrom(newGame(play(ROCKET_WIN)), [0, 3, 1, 4, 8, 5]);
 
+    expect(game.round.outcome).toEqual({ status: "win", side: "rocket", line: [3, 4, 5] });
     expect(game.scoreboards["two-player"]).toEqual({ rocket: 2, asteroid: 0, draws: 0 });
   });
 
@@ -107,9 +110,11 @@ describe("newGame", () => {
       null,
       null,
     ]);
-    expect(restarted.round.activeSide).toBe("rocket");
+    // The completed Round handed the first Mark to Asteroid, so the new Round opens with it.
+    expect(restarted.round.activeSide).toBe("asteroid");
     expect(restarted.round.outcome).toEqual({ status: "in-progress" });
     expect(restarted.scoreboards).toEqual(won.scoreboards);
+    expect(restarted.starters).toEqual(won.starters);
   });
 
   it("leaves the Scoreboard untouched when the abandoned Round had no result", () => {
@@ -130,6 +135,7 @@ describe("resetScores", () => {
 
     expect(reset.scoreboards["two-player"]).toEqual(CLEAN_SCORES);
     expect(reset.round).toEqual(drawn.round);
+    expect(reset.starters).toEqual(drawn.starters);
   });
 
   it("clears only the named Mode's Scoreboard", () => {

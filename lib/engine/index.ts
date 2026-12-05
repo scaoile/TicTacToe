@@ -12,5 +12,6 @@ export {
   type Scoreboards,
   type Scores,
   type Side,
+  type Starters,
   type WinningLine,
 } from "./types";
