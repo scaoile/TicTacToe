@@ -3,18 +3,33 @@
 import { useEffect, useState } from "react";
 import { Board } from "@/components/Board";
 import { LiveRegion } from "@/components/LiveRegion";
+import { ModeSelector } from "@/components/ModeSelector";
+import { ResultMessage } from "@/components/ResultMessage";
 import { Scoreboard } from "@/components/Scoreboard";
 import {
-  DEFAULT_MODE,
+  chooseSide,
+  computerMove,
   createGame,
+  isComputerTurn,
+  needsModeConfirmation,
   newGame,
+  otherSide,
   placeMark,
   resetScores,
+  switchMode,
   type Game,
   type GameState,
+  type Mode,
   type Side,
 } from "@/lib/engine";
 import { browserStorage, loadGame, saveGame } from "@/lib/storage";
+
+/** How long the Computer appears to think before its Mark lands. */
+const COMPUTER_THINKING_MS = 500;
+
+/** What the person is asked before a Mode switch abandons the Round in progress. */
+const MODE_SWITCH_QUESTION =
+  "Switching Mode starts a new Round. The Round in progress will be abandoned. Continue?";
 
 export default function Home() {
   const [game, setGame] = useState<Game>(createGame);
@@ -35,35 +50,76 @@ export default function Home() {
     saveGame(browserStorage(), game);
   }, [restored, game]);
 
+  // The Computer thinks for half a second before its Mark lands, so that it feels like an
+  // opponent rather than an echo of the person's own move. React runs the updater against
+  // the latest Game, so a Mark the person placed in the meantime is never overwritten.
+  useEffect(() => {
+    if (!isComputerTurn(game)) return;
+
+    const timer = setTimeout(() => setGame(playComputerMove), COMPUTER_THINKING_MS);
+    return () => clearTimeout(timer);
+  }, [game]);
+
   const round = game.round;
-  const starter = game.starters[DEFAULT_MODE];
+  const starter = game.starters[game.mode];
+  const computerSide = otherSide(game.playerSide);
   const winningLine = round.outcome.status === "win" ? round.outcome.line : null;
   // The Side whose accent the interface wears: the winner's once the Round is decided.
   const accentSide = round.outcome.status === "win" ? round.outcome.side : round.activeSide;
 
+  function handleSwitchMode(mode: Mode) {
+    if (needsModeConfirmation(game, mode) && !window.confirm(MODE_SWITCH_QUESTION)) return;
+
+    setGame((current) => switchMode(current, mode));
+  }
+
+  function handlePlaceMark(cellIndex: number) {
+    // The Board is locked on the Computer's turn; this keeps a Mark from landing out of
+    // turn even if the click reaches here anyway.
+    setGame((current) => (isComputerTurn(current) ? current : placeMark(current, cellIndex)));
+  }
+
   return (
-    <main>
+    <main data-outcome={round.outcome.status}>
       <h1>Rocket vs Asteroid</h1>
       <p>
         {describeRound(round)} · Starter: {sideName(starter)}
       </p>
       <LiveRegion message={describeRound(round)} />
+      <ModeSelector
+        mode={game.mode}
+        playerSide={game.playerSide}
+        computerSide={computerSide}
+        onSwitchMode={handleSwitchMode}
+        onChooseSide={(side) => setGame((current) => chooseSide(current, side))}
+      />
       <Board
         board={round.board}
         activeSide={accentSide}
         winningLine={winningLine}
-        onPlaceMark={(cellIndex) => setGame((current) => placeMark(current, cellIndex))}
+        locked={isComputerTurn(game)}
+        onPlaceMark={handlePlaceMark}
       />
+      {round.outcome.status !== "in-progress" && (
+        <ResultMessage outcome={round.outcome} />
+      )}
       <button type="button" onClick={() => setGame((current) => newGame(current))}>
         New Game
       </button>
       <Scoreboard
-        scores={game.scoreboards[DEFAULT_MODE]}
-        mode={DEFAULT_MODE}
-        onResetScores={() => setGame((current) => resetScores(current, DEFAULT_MODE))}
+        scores={game.scoreboards[game.mode]}
+        mode={game.mode}
+        onResetScores={() => setGame((current) => resetScores(current, current.mode))}
       />
     </main>
   );
+}
+
+/** The Game after the Computer's move, or the same Game when it is not the Computer's turn. */
+function playComputerMove(game: Game): Game {
+  const cellIndex = computerMove(game);
+
+  return cellIndex === null ? game : placeMark(game, cellIndex);
 }
 
 function sideName(side: Side): string {

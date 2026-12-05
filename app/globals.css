@@ -36,6 +36,12 @@
   --motion-ember: 1600ms;
   --motion-tumble: 9s;
   --motion-nebula: 110s;
+  --motion-beam: 640ms;
+  --motion-burst: 900ms;
+  --motion-shockwave: 820ms;
+  --motion-debris: 1150ms;
+  --motion-molten: 2400ms;
+  --motion-signal: 2200ms;
 }
 
 /* The Board publishes the active Side, and the whole page tints to match it. */
@@ -402,6 +408,118 @@
   }
 
   /* -------------------------------------------------------------------------
+     The celebration of a Win. Its layers sit over the Board's grid, take no
+     pointer events and are hidden from a screen reader, so a New Game is still
+     one press away.
+  ------------------------------------------------------------------------- */
+  .board__celebration {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  /* Rocket: a laser struck through the Winning line. */
+  .laser__halo {
+    fill: color-mix(in oklab, var(--accent-rocket) 52%, transparent);
+    filter: drop-shadow(0 0 2px var(--accent-rocket));
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+    animation: laser-draw var(--motion-beam) cubic-bezier(0.2, 0.9, 0.25, 1) both;
+  }
+
+  .laser__beam {
+    fill: #f0feff;
+    filter: drop-shadow(0 0 1.2px #ffffff);
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+    animation:
+      laser-draw var(--motion-beam) cubic-bezier(0.2, 0.9, 0.25, 1) both,
+      laser-flare var(--motion-ember) ease-in-out infinite alternate;
+  }
+
+  /* The thrust the laser throws off: exhaust thrown clear of the beam. */
+  .laser__particle {
+    fill: #ffe6b8;
+    filter: drop-shadow(0 0 0.8px #ffb066);
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+    animation: thrust-up var(--motion-burst) ease-out both;
+  }
+
+  .laser__particle:nth-child(even) {
+    animation-name: thrust-down;
+  }
+
+  /* Asteroid: the Winning line runs molten. Keyed off the Side the Board already
+     publishes, so the glow needs no layer of its own. */
+  .board[data-active-side="asteroid"] .cell[data-winning="true"] {
+    border-color: color-mix(in oklab, #ff9a3c 72%, var(--accent-asteroid));
+    background-color: color-mix(in oklab, #7a2f08 42%, var(--accent-wash));
+    animation: molten-line var(--motion-molten) ease-in-out infinite alternate;
+  }
+
+  /* The shockwave that washes off the line, and the debris it throws. */
+  .asteroid__shockwave {
+    fill: none;
+    stroke: color-mix(in oklab, #ffb066 78%, transparent);
+    stroke-width: 1.4;
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+    animation: shockwave-ring var(--motion-shockwave) cubic-bezier(0.16, 0.7, 0.3, 1) both;
+  }
+
+  .asteroid__debris {
+    fill: #cbbda1;
+    filter: drop-shadow(0 0 1px rgb(255 176 102 / 0.6));
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+    animation: debris-up var(--motion-debris) cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  }
+
+  .asteroid__debris:nth-child(even) {
+    animation-name: debris-down;
+  }
+
+  /* -------------------------------------------------------------------------
+     A Draw: the transmission is lost. The Board dims and its signal tears,
+     keyed off the outcome the page publishes, so no script takes part.
+  ------------------------------------------------------------------------- */
+  main[data-outcome="draw"] .board {
+    border-color: var(--hud-line-faint);
+    background:
+      radial-gradient(140% 100% at 50% -30%, rgb(150 200 255 / 0.05), transparent 62%),
+      linear-gradient(158deg, rgb(9 13 26 / 0.88), rgb(4 7 18 / 0.92));
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.02),
+      0 2rem 3.5rem -2.2rem #000;
+  }
+
+  main[data-outcome="draw"] .board__grid {
+    filter: saturate(0.24) brightness(0.66) contrast(0.92);
+  }
+
+  main[data-outcome="draw"] .board__corner {
+    opacity: 0.3;
+  }
+
+  /* The tear of a signal that is no longer there, laid over the scanlines. */
+  main[data-outcome="draw"] .board::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    border-radius: inherit;
+    pointer-events: none;
+    mix-blend-mode: screen;
+    background:
+      repeating-linear-gradient(to bottom, rgb(232 242 255 / 0.12) 0 2px, transparent 2px 11px),
+      linear-gradient(180deg, transparent 30%, rgb(232 242 255 / 0.18) 46%, transparent 58%);
+    animation: signal-lost var(--motion-signal) steps(1, end) infinite;
+  }
+
+  /* -------------------------------------------------------------------------
      The Marks: vector illustrations that scale with their Cell.
   ------------------------------------------------------------------------- */
   .mark {
@@ -525,6 +643,168 @@
   }
 
   /* -------------------------------------------------------------------------
+     The result of the Round: mission control's readout, in the accent of the
+     outcome that ended it. A Draw wears the dim ink of a lost signal.
+  ------------------------------------------------------------------------- */
+  .result-message {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0.15rem 0.6rem;
+    width: min(100% - 1.25rem, 32rem);
+    margin: clamp(0.9rem, 3vw, 1.5rem) auto 0;
+    padding: 0.6rem 0.85rem;
+    font-family: var(--font-body);
+    font-size: clamp(0.95rem, 3.6vw, 1.1rem);
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: 0.01em;
+    text-align: left;
+    text-transform: none;
+    color: var(--hud-ink);
+    text-shadow: none;
+    border: 1px solid color-mix(in oklab, var(--result-accent) 34%, transparent);
+    border-left: 2px solid var(--result-accent);
+    border-radius: 0.55rem;
+    background: linear-gradient(
+      100deg,
+      color-mix(in oklab, var(--result-accent) 13%, transparent),
+      rgb(5 8 20 / 0.55) 68%
+    );
+    box-shadow: 0 0 1.6rem -0.8rem var(--result-accent);
+  }
+
+  .result-message[data-result="rocket-win"] {
+    --result-accent: var(--accent-rocket);
+  }
+
+  .result-message[data-result="asteroid-win"] {
+    --result-accent: var(--accent-asteroid);
+  }
+
+  .result-message[data-result="draw"] {
+    --result-accent: var(--hud-ink-dim);
+  }
+
+  .result-message__tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-family: var(--font-display);
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--result-accent);
+  }
+
+  /* The beacon beside the tag: a live carrier after a Win, a dead one after a Draw. */
+  .result-message__tag::before {
+    content: "";
+    width: 0.42rem;
+    height: 0.42rem;
+    border-radius: 50%;
+    background: var(--result-accent);
+    box-shadow: 0 0 0.6rem var(--result-accent);
+    animation: result-beacon var(--motion-ember) ease-in-out infinite alternate;
+  }
+
+  .result-message[data-result="draw"] .result-message__tag::before {
+    box-shadow: none;
+    animation: result-beacon-lost var(--motion-signal) steps(1, end) infinite;
+  }
+
+  .result-message__line {
+    flex: 1 1 12rem;
+    text-wrap: pretty;
+  }
+
+  /* -------------------------------------------------------------------------
+     The Mode switch and, in vs Computer Mode, the choice of the person's Side.
+     Each is a fieldset of radio buttons: one tab stop, arrow keys between the
+     choices, and the chosen pill wearing the active Side's accent.
+  ------------------------------------------------------------------------- */
+  .mode-selector {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem 1rem;
+    width: min(100% - 1.25rem, 32rem);
+    margin: clamp(0.75rem, 2.5vw, 1.25rem) auto 0;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid var(--hud-line);
+    border-radius: 0.7rem;
+    background: linear-gradient(160deg, rgb(12 18 38 / 0.7), rgb(5 8 20 / 0.78));
+    font-family: var(--font-display);
+  }
+
+  .mode-selector__group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.7rem;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .mode-selector__legend {
+    padding: 0;
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--hud-ink-dim);
+  }
+
+  .mode-selector__option {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.6rem 0.3rem 0.45rem;
+    border: 1px solid color-mix(in oklab, var(--hud-line) 80%, transparent);
+    border-radius: 999px;
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--hud-ink-dim);
+    cursor: pointer;
+  }
+
+  .mode-selector__option:has(input:checked) {
+    border-color: var(--accent-line);
+    background: var(--accent-wash);
+    color: var(--hud-ink);
+    box-shadow: 0 0 1.1rem -0.5rem var(--accent-glow);
+  }
+
+  .mode-selector__option:has(input:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .mode-selector__option input {
+    width: 0.85rem;
+    height: 0.85rem;
+    margin: 0;
+    accent-color: var(--accent);
+  }
+
+  .mode-selector__hint {
+    flex-basis: 100%;
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    color: var(--hud-ink-dim);
+  }
+
+  /* -------------------------------------------------------------------------
      The live region. It announces turns and results to a screen reader and is
      for that reader only, so it is taken out of the layout and clipped to a
      single pixel rather than hidden with `display: none`, which would silence it.
@@ -633,25 +913,31 @@
     }
 
     main:has(> .board):has(> .scoreboard) > h1,
-    main:has(> .board):has(> .scoreboard) > p {
+    main:has(> .board):has(> .scoreboard) > p,
+    main:has(> .board):has(> .scoreboard) > .mode-selector,
+    main:has(> .board):has(> .scoreboard) > .result-message,
+    main:has(> .board):has(> .scoreboard) > button:not(.cell) {
       grid-column: 1 / -1;
+      justify-self: center;
     }
 
     main:has(> .board):has(> .scoreboard) > .board {
       grid-column: 1;
-      grid-row: 3;
+      grid-row: 4;
     }
 
     main:has(> .board):has(> .scoreboard) > .scoreboard {
       grid-column: 2;
-      grid-row: 3;
+      grid-row: 4;
       align-self: center;
     }
 
+    main:has(> .board):has(> .scoreboard) > .result-message {
+      grid-row: 5;
+    }
+
     main:has(> .board):has(> .scoreboard) > button:not(.cell) {
-      grid-column: 1 / -1;
-      grid-row: 4;
-      justify-self: center;
+      grid-row: 6;
     }
   }
 }
@@ -728,5 +1014,203 @@
 
   to {
     transform: translate3d(-3%, 2%, 0) scale(1.08);
+  }
+}
+
+@keyframes laser-draw {
+  0% {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+
+  60% {
+    opacity: 1;
+    transform: scaleX(1.05);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes laser-flare {
+  from {
+    opacity: 0.7;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes thrust-up {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(0.6);
+  }
+
+  18% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-7px) scale(0.15);
+  }
+}
+
+@keyframes thrust-down {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(0.6);
+  }
+
+  18% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(7px) scale(0.15);
+  }
+}
+
+@keyframes molten-line {
+  from {
+    box-shadow:
+      inset 0 0 2rem -0.6rem rgb(255 122 26 / 0.45),
+      0 0 1.4rem -0.5rem rgb(255 96 24 / 0.4);
+  }
+
+  to {
+    box-shadow:
+      inset 0 0 2.6rem -0.2rem rgb(255 150 46 / 0.72),
+      0 0 2.2rem -0.3rem rgb(255 82 16 / 0.6);
+  }
+}
+
+@keyframes shockwave-ring {
+  0% {
+    opacity: 0;
+    transform: scale(0.2, 0.6);
+  }
+
+  20% {
+    opacity: 0.85;
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.18, 3.2);
+  }
+}
+
+@keyframes debris-up {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(0deg) scale(0.4);
+  }
+
+  15% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(2px, -9px) rotate(150deg) scale(0.7);
+  }
+}
+
+@keyframes debris-down {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(0deg) scale(0.4);
+  }
+
+  15% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(-2px, 9px) rotate(-150deg) scale(0.7);
+  }
+}
+
+/* A lost signal: the tear jumps, holds, jumps again rather than drifting. */
+@keyframes signal-lost {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: translateY(0);
+  }
+
+  12% {
+    opacity: 0.44;
+    transform: translateY(-2px);
+  }
+
+  20% {
+    opacity: 0.12;
+    transform: translateY(1px);
+  }
+
+  48% {
+    opacity: 0.34;
+    transform: translateY(0);
+  }
+
+  56% {
+    opacity: 0.1;
+    transform: translateY(2px);
+  }
+
+  74% {
+    opacity: 0.3;
+    transform: translateY(-1px);
+  }
+}
+
+@keyframes result-beacon {
+  from {
+    opacity: 0.4;
+    transform: scale(0.85);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+@keyframes result-beacon-lost {
+  0%,
+  100% {
+    opacity: 0.32;
+  }
+
+  9% {
+    opacity: 0.08;
+  }
+
+  14% {
+    opacity: 0.4;
+  }
+
+  27% {
+    opacity: 0.12;
+  }
+
+  33% {
+    opacity: 0.34;
+  }
+
+  61% {
+    opacity: 0.1;
+  }
+
+  68% {
+    opacity: 0.38;
   }
 }

@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { createGame, parseGame, placeMark, serializeGame, type Game } from "./index";
+import {
+  chooseSide,
+  createGame,
+  parseGame,
+  placeMark,
+  serializeGame,
+  switchMode,
+  type Game,
+} from "./index";
 
 const CLEAN_SCORES = { rocket: 0, asteroid: 0, draws: 0 };
 
@@ -127,9 +135,31 @@ describe("parseGame", () => {
 
   it("ignores stored fields it does not know", () => {
     const game = play(ROCKET_WIN);
-    const stored = JSON.stringify({ ...JSON.parse(serializeGame(game)), mode: "vs-computer" });
+    const stored = JSON.stringify({ ...JSON.parse(serializeGame(game)), starship: "enterprise" });
 
     expect(parseGame(stored)).toEqual(game);
+  });
+
+  it("reads the stored Mode and the Side the person plays", () => {
+    const game = switchMode(createGame(), "vs-computer");
+
+    const restored = parseGame(serializeGame(chooseSide(game, "asteroid")));
+
+    expect(restored.mode).toBe("vs-computer");
+    expect(restored.playerSide).toBe("asteroid");
+  });
+
+  it("falls back to Two Player and to Rocket for a Mode or a Side that is not one", () => {
+    expect(parseGame('{"mode":"three-player","playerSide":"moon"}')).toEqual(createGame());
+    expect(parseGame('{"mode":42,"playerSide":null}')).toEqual(createGame());
+  });
+
+  it("opens the fallback Round with the stored Starter of the Game's own Mode", () => {
+    const restored = parseGame(
+      '{"mode":"vs-computer","starters":{"two-player":"rocket","vs-computer":"asteroid"},"round":"nope"}',
+    );
+
+    expect(restored.round.activeSide).toBe("asteroid");
   });
 
   it("starts from clean Scoreboards rather than filling missing tallies differently", () => {

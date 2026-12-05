@@ -2,10 +2,12 @@ import { isCellIndex, newRound } from "./game";
 import {
   CELL_COUNT,
   DEFAULT_MODE,
+  DEFAULT_PLAYER_SIDE,
   type Board,
   type Cell,
   type Game,
   type GameState,
+  type Mode,
   type Outcome,
   type Scoreboards,
   type Scores,
@@ -27,11 +29,14 @@ export function serializeGame(game: Game): string {
  */
 export function parseGame(text: unknown): Game {
   const stored = asStoredGame(text);
+  const mode = readMode(stored.mode);
   const starters = readStarters(stored.starters);
 
   return {
     // A Round that cannot be read falls back to a fresh one opened by the Mode's Starter.
-    round: readRound(stored.round, starters[DEFAULT_MODE]),
+    round: readRound(stored.round, starters[mode]),
+    mode,
+    playerSide: readPlayerSide(stored.playerSide),
     scoreboards: readScoreboards(stored.scoreboards),
     starters,
   };
@@ -89,6 +94,16 @@ function readBoard(value: unknown): Board | null {
 /** The stored Side, or null when the value is not a Side. */
 function readSide(value: unknown): Side | null {
   return value === "rocket" || value === "asteroid" ? value : null;
+}
+
+/** The stored Mode, or Two Player for anything else. */
+function readMode(value: unknown): Mode {
+  return value === "vs-computer" ? "vs-computer" : DEFAULT_MODE;
+}
+
+/** The stored Side the person plays, or Rocket for anything else. */
+function readPlayerSide(value: unknown): Side {
+  return readSide(value) ?? DEFAULT_PLAYER_SIDE;
 }
 
 /** The stored outcome, or null when it does not fit the Board it was stored with. */

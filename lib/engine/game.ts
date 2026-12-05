@@ -1,6 +1,7 @@
 import {
   CELL_COUNT,
   DEFAULT_MODE,
+  DEFAULT_PLAYER_SIDE,
   type Board,
   type Game,
   type GameState,
@@ -47,22 +48,63 @@ export function newRound(starter: Side = "rocket"): GameState {
 }
 
 /**
- * Starts a Game: a fresh Round, a clean Scoreboard for each Mode and Rocket as the Starter
- * of each Mode.
+ * Starts a Game: a Round in the default Mode, a clean Scoreboard for each Mode, Rocket as
+ * the Starter of each Mode and Rocket as the Side the person plays.
  */
 export function createGame(): Game {
   return {
     round: newRound(FIRST_STARTERS[DEFAULT_MODE]),
+    mode: DEFAULT_MODE,
+    playerSide: DEFAULT_PLAYER_SIDE,
     scoreboards: zeroScoreboards(),
     starters: FIRST_STARTERS,
   };
 }
 
 /**
+ * Switches the Game to `mode`, which starts a new Round in that Mode.
+ *
+ * The Round in progress is an Abandoned Round: it counts for nothing on either Scoreboard
+ * and changes no Starter, so neither Mode's tally nor its alternation is disturbed. The new
+ * Round is opened by the new Mode's Starter. Switching to the Mode already being played
+ * leaves the Game as it is.
+ */
+export function switchMode(game: Game, mode: Mode): Game {
+  if (mode === game.mode) return game;
+
+  return { ...game, mode, round: newRound(game.starters[mode]) };
+}
+
+/**
+ * Whether switching to `mode` would abandon a Round that has been started, which is the
+ * case only when the switch is to another Mode and at least one Mark is on the Board.
+ *
+ * The interface asks the person to confirm the switch when this is true, and switches
+ * straight away when it is not.
+ */
+export function needsModeConfirmation(game: Game, mode: Mode): boolean {
+  if (mode === game.mode) return false;
+
+  return game.round.board.some((cell) => cell !== null);
+}
+
+/**
+ * Chooses the Side the person plays; in vs Computer Mode the Computer takes the other Side.
+ *
+ * The Round in progress is an Abandoned Round, exactly as with a Mode switch: it counts for
+ * nothing and changes no Starter. Choosing the Side already chosen leaves the Game as it is.
+ */
+export function chooseSide(game: Game, side: Side): Game {
+  if (side === game.playerSide) return game;
+
+  return { ...game, playerSide: side, round: newRound(game.starters[game.mode]) };
+}
+
+/**
  * Starts a fresh Round.
  *
  * Called with a Game, it is the New Game action: the Board is cleared and neither the
- * Scoreboard nor the Starters are touched. The fresh Round is opened by the Mode's Starter,
+ * Scoreboards nor the Starters are touched. The fresh Round is opened by the Mode's Starter,
  * so abandoning a Round this way leaves the first Mark where it was.
  */
 export function newGame(): GameState;
@@ -70,11 +112,7 @@ export function newGame(game: Game): Game;
 export function newGame(game?: Game): GameState | Game {
   if (game === undefined) return newRound();
 
-  return {
-    round: newRound(game.starters[DEFAULT_MODE]),
-    scoreboards: game.scoreboards,
-    starters: game.starters,
-  };
+  return { ...game, round: newRound(game.starters[game.mode]) };
 }
 
 /**
@@ -98,9 +136,10 @@ export function placeMark(target: GameState | Game, cellIndex: number): GameStat
   if (round === target.round) return target;
 
   return {
+    ...target,
     round,
-    scoreboards: tally(target.scoreboards, round.outcome),
-    starters: flipStarter(target.starters, round.outcome),
+    scoreboards: tally(target.scoreboards, target.mode, round.outcome),
+    starters: flipStarter(target.starters, target.mode, round.outcome),
   };
 }
 
@@ -109,11 +148,7 @@ export function placeMark(target: GameState | Game, cellIndex: number): GameStat
  * Scoreboard alone.
  */
 export function resetScores(game: Game, mode: Mode): Game {
-  return {
-    round: game.round,
-    scoreboards: withScores(game.scoreboards, mode, ZERO_SCORES),
-    starters: game.starters,
-  };
+  return { ...game, scoreboards: withScores(game.scoreboards, mode, ZERO_SCORES) };
 }
 
 /** Whether the value is the index of one of the Cells on the Board. */
@@ -140,12 +175,9 @@ function placeRoundMark(state: GameState, cellIndex: number): GameState {
 /**
  * Adds a completed Round to the Scoreboard of the Mode being played: one Win for the
  * winning Side, or one Draw. A Round still in progress adds nothing.
- *
- * Ticket 06 makes the Mode part of the Game; until then every Round is tallied in the
- * default Mode.
  */
-function tally(scoreboards: Scoreboards, outcome: Outcome): Scoreboards {
-  const scores = scoreboards[DEFAULT_MODE];
+function tally(scoreboards: Scoreboards, mode: Mode, outcome: Outcome): Scoreboards {
+  const scores = scoreboards[mode];
 
   switch (outcome.status) {
     case "win": {
@@ -153,10 +185,10 @@ function tally(scoreboards: Scoreboards, outcome: Outcome): Scoreboards {
         outcome.side === "rocket"
           ? { ...scores, rocket: scores.rocket + 1 }
           : { ...scores, asteroid: scores.asteroid + 1 };
-      return withScores(scoreboards, DEFAULT_MODE, won);
+      return withScores(scoreboards, mode, won);
     }
     case "draw":
-      return withScores(scoreboards, DEFAULT_MODE, { ...scores, draws: scores.draws + 1 });
+      return withScores(scoreboards, mode, { ...scores, draws: scores.draws + 1 });
     default:
       return scoreboards;
   }
@@ -173,14 +205,11 @@ function withScores(scoreboards: Scoreboards, mode: Mode, scores: Scores): Score
  * The Starters after a Round: the played Mode's Starter flips once the Round is completed,
  * so that the Side that went second opens the next Round. A Round still in progress, which
  * is what an Abandoned Round leaves behind, changes no Starter.
- *
- * Ticket 06 makes the Mode part of the Game; until then, as with the tally, only the
- * default Mode's Starter moves.
  */
-function flipStarter(starters: Starters, outcome: Outcome): Starters {
+function flipStarter(starters: Starters, mode: Mode, outcome: Outcome): Starters {
   if (outcome.status === "in-progress") return starters;
 
-  return withStarter(starters, DEFAULT_MODE, otherSide(starters[DEFAULT_MODE]));
+  return withStarter(starters, mode, otherSide(starters[mode]));
 }
 
 /** The Starters with one Mode's Starter replaced. */
@@ -190,8 +219,8 @@ function withStarter(starters: Starters, mode: Mode, starter: Side): Starters {
     : { ...starters, "vs-computer": starter };
 }
 
-/** The Side that is not the one given. */
-function otherSide(side: Side): Side {
+/** The Side that is not the one given: the Side the Computer takes in vs Computer Mode. */
+export function otherSide(side: Side): Side {
   return side === "rocket" ? "asteroid" : "rocket";
 }
 

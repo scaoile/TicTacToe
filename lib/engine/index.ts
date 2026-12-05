@@ -1,8 +1,19 @@
-export { createGame, newGame, placeMark, resetScores } from "./game";
+export { computerMove, isComputerTurn } from "./computer";
+export {
+  chooseSide,
+  createGame,
+  needsModeConfirmation,
+  newGame,
+  otherSide,
+  placeMark,
+  resetScores,
+  switchMode,
+} from "./game";
 export { parseGame, serializeGame } from "./persistence";
 export {
   CELL_COUNT,
   DEFAULT_MODE,
+  DEFAULT_PLAYER_SIDE,
   type Board,
   type Cell,
   type Game,
