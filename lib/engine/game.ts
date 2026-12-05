@@ -1,8 +1,10 @@
 import {
   CELL_COUNT,
+  DEFAULT_DIFFICULTY,
   DEFAULT_MODE,
   DEFAULT_PLAYER_SIDE,
   type Board,
+  type Difficulty,
   type Game,
   type GameState,
   type Mode,
@@ -49,13 +51,14 @@ export function newRound(starter: Side = "rocket"): GameState {
 
 /**
  * Starts a Game: a Round in the default Mode, a clean Scoreboard for each Mode, Rocket as
- * the Starter of each Mode and Rocket as the Side the person plays.
+ * the Starter of each Mode, Rocket as the Side the person plays and the default Difficulty.
  */
 export function createGame(): Game {
   return {
     round: newRound(FIRST_STARTERS[DEFAULT_MODE]),
     mode: DEFAULT_MODE,
     playerSide: DEFAULT_PLAYER_SIDE,
+    difficulty: DEFAULT_DIFFICULTY,
     scoreboards: zeroScoreboards(),
     starters: FIRST_STARTERS,
   };
@@ -98,6 +101,20 @@ export function chooseSide(game: Game, side: Side): Game {
   if (side === game.playerSide) return game;
 
   return { ...game, playerSide: side, round: newRound(game.starters[game.mode]) };
+}
+
+/**
+ * Chooses how strongly the Computer plays, which applies only in vs Computer Mode.
+ *
+ * The Round in progress, both Scoreboards and both Starters are left alone: the Difficulty
+ * only changes the Cells the Computer picks from here on, so a Round is never abandoned by
+ * it and neither Mode's tally is split. Choosing the Difficulty already chosen leaves the
+ * Game as it is.
+ */
+export function chooseDifficulty(game: Game, difficulty: Difficulty): Game {
+  if (difficulty === game.difficulty) return game;
+
+  return { ...game, difficulty };
 }
 
 /**

@@ -1,5 +1,6 @@
-export { computerMove, isComputerTurn } from "./computer";
+export { computerMove, isComputerTurn, type Random } from "./computer";
 export {
+  chooseDifficulty,
   chooseSide,
   createGame,
   needsModeConfirmation,
@@ -12,10 +13,12 @@ export {
 export { parseGame, serializeGame } from "./persistence";
 export {
   CELL_COUNT,
+  DEFAULT_DIFFICULTY,
   DEFAULT_MODE,
   DEFAULT_PLAYER_SIDE,
   type Board,
   type Cell,
+  type Difficulty,
   type Game,
   type GameState,
   type Mode,

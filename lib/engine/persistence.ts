@@ -1,10 +1,12 @@
 import { isCellIndex, newRound } from "./game";
 import {
   CELL_COUNT,
+  DEFAULT_DIFFICULTY,
   DEFAULT_MODE,
   DEFAULT_PLAYER_SIDE,
   type Board,
   type Cell,
+  type Difficulty,
   type Game,
   type GameState,
   type Mode,
@@ -37,6 +39,7 @@ export function parseGame(text: unknown): Game {
     round: readRound(stored.round, starters[mode]),
     mode,
     playerSide: readPlayerSide(stored.playerSide),
+    difficulty: readDifficulty(stored.difficulty),
     scoreboards: readScoreboards(stored.scoreboards),
     starters,
   };
@@ -104,6 +107,18 @@ function readMode(value: unknown): Mode {
 /** The stored Side the person plays, or Rocket for anything else. */
 function readPlayerSide(value: unknown): Side {
   return readSide(value) ?? DEFAULT_PLAYER_SIDE;
+}
+
+/** The stored Difficulty, or the default Difficulty for anything else. */
+function readDifficulty(value: unknown): Difficulty {
+  switch (value) {
+    case "easy":
+    case "medium":
+    case "hard":
+      return value;
+    default:
+      return DEFAULT_DIFFICULTY;
+  }
 }
 
 /** The stored outcome, or null when it does not fit the Board it was stored with. */

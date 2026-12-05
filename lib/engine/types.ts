@@ -40,6 +40,15 @@ export const DEFAULT_MODE: Mode = "two-player";
 /** The Side the person plays by default in vs Computer Mode; the Computer takes the other. */
 export const DEFAULT_PLAYER_SIDE: Side = "rocket";
 
+/**
+ * How strongly the Computer plays: Easy, Medium or Hard. It applies only in vs Computer Mode,
+ * and it is remembered in the other Mode all the same, so that a Mode switch keeps it.
+ */
+export type Difficulty = "easy" | "medium" | "hard";
+
+/** The default Difficulty: the Computer takes a Win, blocks a loss and otherwise guesses. */
+export const DEFAULT_DIFFICULTY: Difficulty = "medium";
+
 /** One Mode's Scoreboard: the Wins of each Side and the number of Draws. */
 export interface Scores {
   readonly rocket: number;
@@ -58,7 +67,8 @@ export type Starters = Readonly<Record<Mode, Side>>;
 
 /**
  * A Game: the Round being played, wrapped around the Mode it is played in, the Side the
- * person plays there, the Scoreboards it tallies into and the Starter of each Mode.
+ * person plays there, how strongly the Computer plays, the Scoreboards it tallies into and
+ * the Starter of each Mode.
  */
 export interface Game {
   readonly round: GameState;
@@ -69,6 +79,11 @@ export interface Game {
    * Two Player Mode it is remembered all the same, so that a Mode switch keeps it.
    */
   readonly playerSide: Side;
+  /**
+   * How strongly the Computer plays. It applies only in vs Computer Mode and it is remembered
+   * in Two Player Mode too, so that a Mode switch keeps it. It never splits a Scoreboard.
+   */
+  readonly difficulty: Difficulty;
   readonly scoreboards: Scoreboards;
   readonly starters: Starters;
 }

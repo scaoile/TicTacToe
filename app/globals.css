@@ -15,8 +15,11 @@
   /* HUD glass, hairlines and ink. */
   --hud-ink: #e8f2ff;
   --hud-ink-dim: #a4b9d6;
+  /* Panel frames. Decorative: they sit inside no control and carry no meaning. */
   --hud-line: rgb(150 200 255 / 0.22);
-  --hud-line-faint: rgb(150 200 255 / 0.12);
+  /* The Cell grid: the only thing drawing the boundary of a tap target, so it is held at
+     3:1 against the Cell fill (3.4:1 measured) where it was 1.3:1 at 0.12. */
+  --hud-line-faint: rgb(150 200 255 / 0.5);
 
   /* Accents. --accent is whatever Side is active; the two named ones never change. */
   --accent-rocket: #22d3ee;
@@ -25,6 +28,8 @@
   --accent-glow: color-mix(in oklab, var(--accent) 48%, transparent);
   --accent-line: color-mix(in oklab, var(--accent) 64%, transparent);
   --accent-wash: color-mix(in oklab, var(--accent) 11%, transparent);
+  /* The Winning line's wash once the celebration is still, so a Win reads without motion. */
+  --accent-wash-strong: color-mix(in oklab, var(--accent) 18%, transparent);
 
   /* Type: Orbitron carries the HUD chrome, Rajdhani carries the reading. */
   --font-display: var(--font-orbitron), ui-sans-serif, system-ui, sans-serif;
@@ -487,7 +492,7 @@
      keyed off the outcome the page publishes, so no script takes part.
   ------------------------------------------------------------------------- */
   main[data-outcome="draw"] .board {
-    border-color: var(--hud-line-faint);
+    border-color: var(--hud-line);
     background:
       radial-gradient(140% 100% at 50% -30%, rgb(150 200 255 / 0.05), transparent 62%),
       linear-gradient(158deg, rgb(9 13 26 / 0.88), rgb(4 7 18 / 0.92));
@@ -664,7 +669,7 @@
     text-transform: none;
     color: var(--hud-ink);
     text-shadow: none;
-    border: 1px solid color-mix(in oklab, var(--result-accent) 34%, transparent);
+    border: 1px solid color-mix(in oklab, var(--result-accent) 60%, transparent);
     border-left: 2px solid var(--result-accent);
     border-radius: 0.55rem;
     background: linear-gradient(
@@ -726,7 +731,8 @@
      Each is a fieldset of radio buttons: one tab stop, arrow keys between the
      choices, and the chosen pill wearing the active Side's accent.
   ------------------------------------------------------------------------- */
-  .mode-selector {
+  .mode-selector,
+  .difficulty-selector {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
@@ -740,7 +746,8 @@
     font-family: var(--font-display);
   }
 
-  .mode-selector__group {
+  .mode-selector__group,
+  .difficulty-selector__group {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -751,7 +758,8 @@
     border: 0;
   }
 
-  .mode-selector__legend {
+  .mode-selector__legend,
+  .difficulty-selector__legend {
     padding: 0;
     font-size: 0.62rem;
     font-weight: 700;
@@ -760,12 +768,14 @@
     color: var(--hud-ink-dim);
   }
 
-  .mode-selector__option {
+  .mode-selector__option,
+  .difficulty-selector__option {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
     padding: 0.3rem 0.6rem 0.3rem 0.45rem;
-    border: 1px solid color-mix(in oklab, var(--hud-line) 80%, transparent);
+    /* A pill is a control, so its boundary is held at 3:1 like a Cell's. */
+    border: 1px solid var(--hud-line-faint);
     border-radius: 999px;
     font-size: 0.66rem;
     font-weight: 600;
@@ -775,26 +785,30 @@
     cursor: pointer;
   }
 
-  .mode-selector__option:has(input:checked) {
+  .mode-selector__option:has(input:checked),
+  .difficulty-selector__option:has(input:checked) {
     border-color: var(--accent-line);
     background: var(--accent-wash);
     color: var(--hud-ink);
     box-shadow: 0 0 1.1rem -0.5rem var(--accent-glow);
   }
 
-  .mode-selector__option:has(input:focus-visible) {
+  .mode-selector__option:has(input:focus-visible),
+  .difficulty-selector__option:has(input:focus-visible) {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
 
-  .mode-selector__option input {
+  .mode-selector__option input,
+  .difficulty-selector__option input {
     width: 0.85rem;
     height: 0.85rem;
     margin: 0;
     accent-color: var(--accent);
   }
 
-  .mode-selector__hint {
+  .mode-selector__hint,
+  .difficulty-selector__hint {
     flex-basis: 100%;
     margin: 0;
     font-family: var(--font-body);
@@ -915,6 +929,7 @@
     main:has(> .board):has(> .scoreboard) > h1,
     main:has(> .board):has(> .scoreboard) > p,
     main:has(> .board):has(> .scoreboard) > .mode-selector,
+    main:has(> .board):has(> .scoreboard) > .difficulty-selector,
     main:has(> .board):has(> .scoreboard) > .result-message,
     main:has(> .board):has(> .scoreboard) > button:not(.cell) {
       grid-column: 1 / -1;
@@ -923,21 +938,21 @@
 
     main:has(> .board):has(> .scoreboard) > .board {
       grid-column: 1;
-      grid-row: 4;
+      grid-row: 6;
     }
 
     main:has(> .board):has(> .scoreboard) > .scoreboard {
       grid-column: 2;
-      grid-row: 4;
+      grid-row: 6;
       align-self: center;
     }
 
     main:has(> .board):has(> .scoreboard) > .result-message {
-      grid-row: 5;
+      grid-row: 7;
     }
 
     main:has(> .board):has(> .scoreboard) > button:not(.cell) {
-      grid-row: 6;
+      grid-row: 8;
     }
   }
 }
@@ -1212,5 +1227,82 @@
 
   68% {
     opacity: 0.38;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Reduced motion. The system preference asks for a still sky and no decorative
+   movement, so every animation above is stopped here, in the one place it can
+   all be seen. Where an animation was also carrying something — the molten glow
+   of an Asteroid Win, the tear of a lost signal — its settled frame is written
+   out instead, so a Win and a Draw still read and nothing shifts as it stops.
+   Unlayered, so it outranks the layers above whatever their specificity.
+--------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .space__nebula--veil,
+  .mark,
+  .mark__flame,
+  .mark__engine-glow,
+  .mark__rock,
+  .laser__halo,
+  .laser__beam,
+  .laser__particle,
+  .asteroid__shockwave,
+  .asteroid__debris,
+  .result-message__tag::before,
+  main[data-outcome="draw"] .board::after {
+    animation: none;
+  }
+
+  /* The three one-shot bursts finish invisible, so they are held there rather than left
+     standing at their resting opacity as a static spray of dots. */
+  .laser__particle,
+  .asteroid__shockwave,
+  .asteroid__debris {
+    opacity: 0;
+  }
+
+  /* The frame the flame, the engine glow and the tumble settle on, held still. */
+  .mark__flame {
+    opacity: 0.9;
+  }
+
+  .mark__engine-glow {
+    opacity: 0.72;
+    transform: scale(1.1);
+  }
+
+  .mark__rock {
+    transform: rotate(6deg);
+  }
+
+  /* A Win now rests on its static highlighting alone, so the Winning line is lifted to a
+     settled strength instead of the 11% wash the moving version starts from. */
+  .cell[data-winning="true"] {
+    background-color: var(--accent-wash-strong);
+    box-shadow:
+      inset 0 0 2rem -0.4rem var(--accent-glow),
+      0 0 1.4rem -0.3rem var(--accent-glow);
+  }
+
+  /* An Asteroid Win's molten line, at the frame its pulse settles on. */
+  .board[data-active-side="asteroid"] .cell[data-winning="true"] {
+    box-shadow:
+      inset 0 0 2.6rem -0.2rem rgb(255 150 46 / 0.72),
+      0 0 2.2rem -0.3rem rgb(255 82 16 / 0.6);
+  }
+
+  /* A Draw keeps its dimmed, torn lost-signal look, with the tear held at one strength. */
+  main[data-outcome="draw"] .board::after {
+    opacity: 0.2;
+  }
+
+  /* State changes land at once instead of easing: the Board's accent, a Cell's hover
+     ghost, a control's edge. Nothing here was carrying information by itself. */
+  .board,
+  .cell,
+  .cell__ghost,
+  button:not(.cell) {
+    transition: none;
   }
 }

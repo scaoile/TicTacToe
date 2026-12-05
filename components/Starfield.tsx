@@ -36,6 +36,9 @@ const MIN_STARS = 70;
  * A parallax starfield drawn on a canvas: three bands of depth drift at different
  * speeds and shift slightly with the pointer. It is decoration, so it is hidden from
  * assistive technology, and it only ever touches the canvas after the server render.
+ *
+ * With the system reduced-motion preference on it draws one frame and keeps it: the drift
+ * never starts, and the pointer cannot nudge the frozen sky.
  */
 export function Starfield() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -150,11 +153,31 @@ export function Starfield() {
 
     // Reduced motion asks for a still sky: one frozen frame instead of the drift.
     const stillness = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    const trackPointer = (event: PointerEvent) => {
+      pointer.targetX = (event.clientX / width - 0.5) * 2;
+      pointer.targetY = (event.clientY / height - 0.5) * 2;
+    };
+
+    // The pointer only shifts the drift as it runs, so with the drift stopped nothing may
+    // nudge the frozen frame: the listener goes, and the view goes back to its centre.
+    const followPointer = (follow: boolean) => {
+      window.removeEventListener("pointermove", trackPointer);
+      if (follow) {
+        window.addEventListener("pointermove", trackPointer);
+        return;
+      }
+      pointer.x = pointer.targetX = 0;
+      pointer.y = pointer.targetY = 0;
+    };
+
     const applyMotionPreference = () => {
       if (stillness.matches) {
         stop();
+        followPointer(false);
         draw(0);
       } else {
+        followPointer(true);
         start();
       }
     };
@@ -164,15 +187,9 @@ export function Starfield() {
       if (stillness.matches) draw(0);
     };
 
-    const trackPointer = (event: PointerEvent) => {
-      pointer.targetX = (event.clientX / width - 0.5) * 2;
-      pointer.targetY = (event.clientY / height - 0.5) * 2;
-    };
-
     resize();
     draw(0);
     window.addEventListener("resize", handleResize);
-    window.addEventListener("pointermove", trackPointer);
     stillness.addEventListener("change", applyMotionPreference);
     applyMotionPreference();
 

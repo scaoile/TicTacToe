@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { Board } from "@/components/Board";
+import { DifficultySelector } from "@/components/DifficultySelector";
 import { LiveRegion } from "@/components/LiveRegion";
 import { ModeSelector } from "@/components/ModeSelector";
 import { ResultMessage } from "@/components/ResultMessage";
 import { Scoreboard } from "@/components/Scoreboard";
 import {
+  chooseDifficulty,
   chooseSide,
   computerMove,
   createGame,
@@ -93,6 +95,14 @@ export default function Home() {
         onSwitchMode={handleSwitchMode}
         onChooseSide={(side) => setGame((current) => chooseSide(current, side))}
       />
+      {game.mode === "vs-computer" && (
+        <DifficultySelector
+          difficulty={game.difficulty}
+          onChooseDifficulty={(difficulty) =>
+            setGame((current) => chooseDifficulty(current, difficulty))
+          }
+        />
+      )}
       <Board
         board={round.board}
         activeSide={accentSide}
@@ -115,9 +125,14 @@ export default function Home() {
   );
 }
 
-/** The Game after the Computer's move, or the same Game when it is not the Computer's turn. */
+/**
+ * The Game after the Computer's move, or the same Game when it is not the Computer's turn.
+ *
+ * The random source is the browser's own, handed in here so that the engine never reaches for
+ * one itself: Easy and Medium consult it, Hard ignores it.
+ */
 function playComputerMove(game: Game): Game {
-  const cellIndex = computerMove(game);
+  const cellIndex = computerMove(game, Math.random);
 
   return cellIndex === null ? game : placeMark(game, cellIndex);
 }
