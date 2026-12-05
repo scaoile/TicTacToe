@@ -1,0 +1,134 @@
+import { describe, expect, it } from "vitest";
+import { createGame, parseGame, placeMark, serializeGame, type Game } from "./index";
+
+const CLEAN_SCORES = { rocket: 0, asteroid: 0, draws: 0 };
+
+const CLEAN_SCOREBOARDS = { "two-player": CLEAN_SCORES, "vs-computer": CLEAN_SCORES };
+
+/** Rocket fills the top row while Asteroid answers elsewhere, completing a Win. */
+const ROCKET_WIN = [0, 3, 1, 4, 2];
+
+/** Plays the given Cells in order from a new Game, one Mark per turn. */
+function play(cellIndices: readonly number[]): Game {
+  return cellIndices.reduce<Game>((game, cellIndex) => placeMark(game, cellIndex), createGame());
+}
+
+/** Stored data that is unusable in one way or another. */
+const BAD_DATA: readonly unknown[] = [
+  undefined,
+  null,
+  "",
+  "   ",
+  "not json",
+  "{",
+  "null",
+  "[]",
+  "42",
+  '"a string"',
+  42,
+  [],
+  {},
+  { round: "nope", scoreboards: "nope" },
+  '{"round":5}',
+  '{"round":{"board":[]}}',
+  '{"round":{"board":[null,null,null,null,null,null,null,null],"activeSide":"rocket"}}',
+  '{"round":{"board":[null,"rocket","rocket","rocket","asteroid","asteroid","asteroid",null,null],"activeSide":"rocket"}}',
+  '{"round":{"board":[null,null,null,null,null,null,null,null,null],"activeSide":"moon"}}',
+  '{"round":{"board":[null,null,null,null,null,null,null,null,null],"activeSide":"rocket","outcome":"draw"}}',
+  '{"round":{"board":[null,null,null,null,null,null,null,null,null],"activeSide":"rocket","outcome":{"status":"win","side":"rocket","line":[0,1,2]}}}',
+  '{"round":{"board":[null,null,null,null,null,null,null,null,null],"activeSide":"rocket","outcome":{"status":"win","side":"rocket","line":[0,1]}}}',
+  '{"round":{"board":[null,null,null,null,null,null,null,null,null],"activeSide":"rocket","outcome":{"status":"win","side":"rocket","line":[7,8,9]}}}',
+  '{"scoreboards":{"two-player":{"rocket":"3","asteroid":-1,"draws":1.5}}}',
+  '{"scoreboards":{"two-player":null,"vs-computer":[1,2,3]}}',
+];
+
+describe("serializeGame", () => {
+  it("writes the Game as text that parses back to the same Game", () => {
+    const game = play(ROCKET_WIN);
+
+    const restored = parseGame(serializeGame(game));
+
+    expect(restored).toEqual(game);
+  });
+
+  it("round-trips a Game whose Round is still in progress", () => {
+    const game = play([4, 0]);
+
+    expect(parseGame(serializeGame(game))).toEqual(game);
+  });
+
+  it("round-trips a fresh Game", () => {
+    expect(parseGame(serializeGame(createGame()))).toEqual(createGame());
+  });
+});
+
+describe("parseGame", () => {
+  it("falls back to clean defaults for every kind of unusable data", () => {
+    for (const data of BAD_DATA) {
+      expect(parseGame(data), `for ${JSON.stringify(data)}`).toEqual(createGame());
+    }
+  });
+
+  it("never throws, whatever it is given", () => {
+    for (const data of BAD_DATA) {
+      expect(() => parseGame(data)).not.toThrow();
+    }
+  });
+
+  it("keeps stored Scoreboards and starts a fresh Round when the Round is missing", () => {
+    const restored = parseGame(
+      '{"scoreboards":{"two-player":{"rocket":2,"asteroid":1,"draws":3}}}',
+    );
+
+    expect(restored.scoreboards["two-player"]).toEqual({ rocket: 2, asteroid: 1, draws: 3 });
+    expect(restored.scoreboards["vs-computer"]).toEqual(CLEAN_SCORES);
+    expect(restored.round).toEqual(createGame().round);
+  });
+
+  it("keeps whole, non-negative tallies and zeroes the rest", () => {
+    const restored = parseGame(
+      '{"scoreboards":{"two-player":{"rocket":4,"asteroid":"2","draws":-1}}}',
+    );
+
+    expect(restored.scoreboards["two-player"]).toEqual({ rocket: 4, asteroid: 0, draws: 0 });
+  });
+
+  it("reads a Game that is already an object rather than text", () => {
+    const game = play(ROCKET_WIN);
+
+    expect(parseGame(JSON.parse(serializeGame(game)))).toEqual(game);
+  });
+
+  it("keeps a Win whose Winning line is backed by the Board", () => {
+    const stored =
+      '{"round":{"board":["rocket","rocket","rocket",null,null,null,null,null,null],' +
+      '"activeSide":"asteroid","outcome":{"status":"win","side":"rocket","line":[0,1,2]}},' +
+      '"scoreboards":{"two-player":{"rocket":1,"asteroid":0,"draws":0},' +
+      '"vs-computer":{"rocket":0,"asteroid":0,"draws":0}}}';
+
+    const restored = parseGame(stored);
+
+    expect(restored.round.outcome).toEqual({ status: "win", side: "rocket", line: [0, 1, 2] });
+    expect(restored.scoreboards["two-player"]).toEqual({ rocket: 1, asteroid: 0, draws: 0 });
+  });
+
+  it("drops a Mode's Scoreboard that is unusable and keeps the other", () => {
+    const restored = parseGame(
+      '{"scoreboards":{"two-player":"nope","vs-computer":{"rocket":0,"asteroid":2,"draws":1}}}',
+    );
+
+    expect(restored.scoreboards["two-player"]).toEqual(CLEAN_SCORES);
+    expect(restored.scoreboards["vs-computer"]).toEqual({ rocket: 0, asteroid: 2, draws: 1 });
+  });
+
+  it("ignores stored fields it does not know", () => {
+    const game = play(ROCKET_WIN);
+    const stored = JSON.stringify({ ...JSON.parse(serializeGame(game)), mode: "vs-computer" });
+
+    expect(parseGame(stored)).toEqual(game);
+  });
+
+  it("starts from clean Scoreboards rather than filling missing tallies differently", () => {
+    expect(parseGame("{}").scoreboards).toEqual(CLEAN_SCOREBOARDS);
+  });
+});

@@ -30,3 +30,25 @@ export interface GameState {
   readonly activeSide: Side;
   readonly outcome: Outcome;
 }
+
+/** Whether a Game is played between two people or between a person and the Computer. */
+export type Mode = "two-player" | "vs-computer";
+
+/** The default Mode: the first Game is played between two people. */
+export const DEFAULT_MODE: Mode = "two-player";
+
+/** One Mode's Scoreboard: the Wins of each Side and the number of Draws. */
+export interface Scores {
+  readonly rocket: number;
+  readonly asteroid: number;
+  readonly draws: number;
+}
+
+/** Each Mode's Scoreboard, kept independently of the other Mode. */
+export type Scoreboards = Readonly<Record<Mode, Scores>>;
+
+/** A Game: the Round being played, wrapped around the Scoreboards it tallies into. */
+export interface Game {
+  readonly round: GameState;
+  readonly scoreboards: Scoreboards;
+}

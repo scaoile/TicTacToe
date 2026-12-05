@@ -1,31 +1,690 @@
 @import "tailwindcss";
 
+/* ---------------------------------------------------------------------------
+   Deep space, and the two Side accents.
+
+   Every accent in the interface resolves from these tokens, so switching the
+   active Side repaints the whole HUD: Rocket is cyan, Asteroid amber-orange.
+--------------------------------------------------------------------------- */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* The void, from dark to less dark. */
+  --space-void: #04060f;
+  --space-deep: #070b1a;
+  --space-shelf: #0c1226;
+
+  /* HUD glass, hairlines and ink. */
+  --hud-ink: #e8f2ff;
+  --hud-ink-dim: #a4b9d6;
+  --hud-line: rgb(150 200 255 / 0.22);
+  --hud-line-faint: rgb(150 200 255 / 0.12);
+
+  /* Accents. --accent is whatever Side is active; the two named ones never change. */
+  --accent-rocket: #22d3ee;
+  --accent-asteroid: #fb923c;
+  --accent: var(--accent-rocket);
+  --accent-glow: color-mix(in oklab, var(--accent) 48%, transparent);
+  --accent-line: color-mix(in oklab, var(--accent) 64%, transparent);
+  --accent-wash: color-mix(in oklab, var(--accent) 11%, transparent);
+
+  /* Type: Orbitron carries the HUD chrome, Rajdhani carries the reading. */
+  --font-display: var(--font-orbitron), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-rajdhani), ui-sans-serif, system-ui, sans-serif;
+
+  /* Motion, declared once in one place so it can all be frozen at that same place. */
+  --motion-flicker: 220ms;
+  --motion-place: 340ms;
+  --motion-ember: 1600ms;
+  --motion-tumble: 9s;
+  --motion-nebula: 110s;
+}
+
+/* The Board publishes the active Side, and the whole page tints to match it. */
+:root:has([data-active-side="asteroid"]) {
+  --accent: var(--accent-asteroid);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-background: var(--space-void);
+  --color-foreground: var(--hud-ink);
+  --color-space-void: var(--space-void);
+  --color-space-deep: var(--space-deep);
+  --color-space-shelf: var(--space-shelf);
+  --color-hud-line: var(--hud-line);
+  --color-accent-rocket: var(--accent-rocket);
+  --color-accent-asteroid: var(--accent-asteroid);
+  --font-sans: var(--font-rajdhani);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: var(--space-void);
+  }
+
+  body {
+    background-color: var(--space-void);
+    color: var(--hud-ink);
+    font-family: var(--font-body);
+    /* Rajdhani runs small; this keeps it comfortable on a phone. */
+    font-size: 1.0625rem;
+    line-height: 1.45;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--hud-ink);
+  }
+
+  h1 {
+    font-size: clamp(1.6rem, 8vw, 3rem);
+    line-height: 1.05;
+    text-shadow:
+      0 0 1.4rem var(--accent-glow),
+      0 0 3rem rgb(4 6 15 / 0.85);
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  button {
+    font-family: var(--font-display);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--accent-line);
+    color: var(--space-void);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  /* -------------------------------------------------------------------------
+     Deep space: nebula, planet and the parallax starfield.
+  ------------------------------------------------------------------------- */
+  .space {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    background:
+      radial-gradient(130% 90% at 50% 118%, rgb(24 34 74 / 0.7), transparent 68%),
+      linear-gradient(180deg, var(--space-void), var(--space-deep) 58%, #02030a);
+  }
+
+  .space > * {
+    position: absolute;
+  }
+
+  .space__nebula {
+    border-radius: 50%;
+    filter: blur(56px);
+  }
+
+  .space__nebula--veil {
+    top: -34vh;
+    left: -28vw;
+    width: min(120vw, 64rem);
+    height: min(120vw, 64rem);
+    opacity: 0.5;
+    background: radial-gradient(
+      closest-side,
+      rgb(84 56 180 / 0.55),
+      rgb(58 38 138 / 0.18) 56%,
+      transparent 78%
+    );
+    animation: nebula-drift var(--motion-nebula) ease-in-out infinite alternate;
+    will-change: transform;
+  }
+
+  .space__nebula--flare {
+    right: -30vw;
+    bottom: -36vh;
+    width: min(110vw, 56rem);
+    height: min(110vw, 56rem);
+    opacity: 0.45;
+    background: radial-gradient(
+      closest-side,
+      rgb(20 132 162 / 0.42),
+      rgb(12 74 118 / 0.14) 56%,
+      transparent 76%
+    );
+  }
+
+  /* On a phone only a lit sliver of the planet shows, high in the corner and out of the
+     way of the title; wider screens bring more of it into view below. */
+  .space__planet {
+    top: -20vh;
+    right: -34vw;
+    width: min(120vw, 32rem);
+    height: auto;
+    opacity: 0.3;
+  }
+
+  .space__stars {
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* -------------------------------------------------------------------------
+     The page. Mobile first: everything is a single readable column until there
+     is room for more.
+  ------------------------------------------------------------------------- */
+  main {
+    padding-block: clamp(1rem, 4vw, 2.5rem);
+  }
+
+  main > h1,
+  main > p {
+    text-align: center;
+  }
+
+  main > p {
+    margin-block-start: 0.5rem;
+    font-family: var(--font-display);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    text-shadow: 0 0 1rem var(--accent-glow);
+  }
+
+  /* -------------------------------------------------------------------------
+     The Board: a holographic HUD panel with thin glowing borders, a scanline
+     texture and corner brackets.
+  ------------------------------------------------------------------------- */
+  .board {
+    --accent: var(--accent-rocket);
+    position: relative;
+    isolation: isolate;
+    width: min(100% - 1.25rem, 32rem);
+    margin: clamp(0.9rem, 3vw, 1.75rem) auto;
+    padding: clamp(0.45rem, 2.2vw, 0.85rem);
+    border: 1px solid var(--accent-line);
+    border-radius: 1.15rem;
+    background:
+      radial-gradient(140% 100% at 50% -30%, var(--accent-wash), transparent 62%),
+      linear-gradient(158deg, rgb(11 18 40 / 0.86), rgb(4 7 18 / 0.9));
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.03),
+      inset 0 0 3rem -1.2rem var(--accent-glow),
+      0 0 2.2rem -0.9rem var(--accent-glow),
+      0 2rem 3.5rem -2.2rem #000;
+    transition:
+      box-shadow 320ms ease,
+      border-color 320ms ease;
+  }
+
+  .board[data-active-side="asteroid"] {
+    --accent: var(--accent-asteroid);
+  }
+
+  /* The scanline texture of the projection. */
+  .board::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0.5;
+    mix-blend-mode: screen;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgb(190 230 255 / 0.055) 0 1px,
+      transparent 1px 3px
+    );
+  }
+
+  .board__grid {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(0.35rem, 1.8vw, 0.65rem);
+  }
+
+  .board__corner {
+    position: absolute;
+    z-index: 3;
+    width: clamp(0.9rem, 3.6vw, 1.35rem);
+    height: clamp(0.9rem, 3.6vw, 1.35rem);
+    border: 2px solid var(--accent);
+    opacity: 0.85;
+    pointer-events: none;
+    filter: drop-shadow(0 0 6px var(--accent-glow));
+  }
+
+  .board__corner--tl {
+    top: -2px;
+    left: -2px;
+    border-right: 0;
+    border-bottom: 0;
+    border-top-left-radius: 1rem;
+  }
+
+  .board__corner--tr {
+    top: -2px;
+    right: -2px;
+    border-left: 0;
+    border-bottom: 0;
+    border-top-right-radius: 1rem;
+  }
+
+  .board__corner--bl {
+    bottom: -2px;
+    left: -2px;
+    border-right: 0;
+    border-top: 0;
+    border-bottom-left-radius: 1rem;
+  }
+
+  .board__corner--br {
+    right: -2px;
+    bottom: -2px;
+    border-left: 0;
+    border-top: 0;
+    border-bottom-right-radius: 1rem;
+  }
+
+  /* -------------------------------------------------------------------------
+     A Cell: comfortably tappable from 360px wide, square at every size.
+  ------------------------------------------------------------------------- */
+  .cell {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1 / 1;
+    /* Well over the 44px minimum touch target, even on the narrowest phone. */
+    min-height: 3.25rem;
+    min-width: 3.25rem;
+    padding: clamp(0.5rem, 2.4vw, 0.85rem);
+    color: var(--accent);
+    cursor: crosshair;
+    border: 1px solid var(--hud-line-faint);
+    border-radius: 0.7rem;
+    background:
+      radial-gradient(120% 110% at 50% -10%, rgb(140 190 255 / 0.08), transparent 62%),
+      rgb(6 11 26 / 0.6);
+    box-shadow: inset 0 0 1.4rem -0.7rem rgb(140 190 255 / 0.45);
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      border-color 180ms ease,
+      box-shadow 180ms ease,
+      transform 120ms ease;
+  }
+
+  .cell:active {
+    transform: scale(0.985);
+  }
+
+  /* The three Cells of the Winning line. */
+  .cell[data-winning="true"] {
+    border-color: var(--accent);
+    background-color: var(--accent-wash);
+    box-shadow:
+      inset 0 0 2rem -0.5rem var(--accent-glow),
+      0 0 1.6rem -0.4rem var(--accent-glow);
+  }
+
+  /* -------------------------------------------------------------------------
+     The ghost of the Mark the active Side would place here.
+  ------------------------------------------------------------------------- */
+  .cell__ghost {
+    /* It overlays the Cell and copies its padding, so a ghost is exactly the size of the
+       Mark that replaces it. */
+    position: absolute;
+    inset: 0;
+    padding: inherit;
+    display: grid;
+    place-items: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms ease;
+  }
+
+  @media (hover: hover) {
+    .cell:hover {
+      border-color: var(--accent-line);
+      box-shadow:
+        inset 0 0 1.8rem -0.6rem var(--accent-glow),
+        0 0 1.2rem -0.55rem var(--accent-glow);
+    }
+
+    .cell:hover .cell__ghost {
+      opacity: 0.38;
+    }
+  }
+
+  .cell:focus-visible .cell__ghost {
+    opacity: 0.45;
+  }
+
+  /* A ghost is a preview, so it holds still. */
+  .cell__ghost .mark,
+  .cell__ghost .mark__flame,
+  .cell__ghost .mark__engine-glow,
+  .cell__ghost .mark__rock {
+    animation: none;
+  }
+
+  /* -------------------------------------------------------------------------
+     The Marks: vector illustrations that scale with their Cell.
+  ------------------------------------------------------------------------- */
+  .mark {
+    display: block;
+    /* Both illustrations are square, so the width alone sizes them: no percentage
+       height to resolve against an auto-sized grid row. */
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    transform-origin: 50% 50%;
+    animation: mark-place var(--motion-place) cubic-bezier(0.2, 0.85, 0.3, 1.25) both;
+  }
+
+  .mark--rocket {
+    filter: drop-shadow(0 0 0.35rem color-mix(in oklab, var(--accent-rocket) 45%, transparent));
+  }
+
+  .mark--asteroid {
+    filter: drop-shadow(0 0 0.35rem color-mix(in oklab, var(--accent-asteroid) 40%, transparent));
+  }
+
+  /* The engine flame flickers in discrete steps, like a real burn. */
+  .mark__flame {
+    transform-box: fill-box;
+    transform-origin: 50% 0%;
+    animation: rocket-flame var(--motion-flicker) steps(4, end) infinite;
+  }
+
+  .mark__engine-glow {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+    animation: rocket-glow var(--motion-ember) ease-in-out infinite alternate;
+  }
+
+  /* The rock tumbles slowly in place. */
+  .mark__rock {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+    animation: asteroid-tumble var(--motion-tumble) ease-in-out infinite alternate;
+  }
+
+  /* -------------------------------------------------------------------------
+     The Scoreboard. Its markup belongs to another module; only these class
+     names are styled here, and each Side keeps its own accent.
+  ------------------------------------------------------------------------- */
+  .scoreboard {
+    display: grid;
+    gap: 0.55rem;
+    width: min(100% - 1.25rem, 22rem);
+    margin: clamp(0.9rem, 3vw, 1.75rem) auto;
+    padding: 0.95rem;
+    border: 1px solid var(--hud-line);
+    border-radius: 1rem;
+    background: linear-gradient(160deg, rgb(12 18 38 / 0.78), rgb(5 8 20 / 0.84));
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.03),
+      0 1.25rem 2.75rem -2rem #000;
+    font-family: var(--font-display);
+  }
+
+  .scoreboard__side {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.45rem 0.7rem;
+    border-radius: 0.45rem;
+    border-left: 2px solid var(--hud-line);
+  }
+
+  .scoreboard__side[data-side="rocket"] {
+    --side-accent: var(--accent-rocket);
+  }
+
+  .scoreboard__side[data-side="asteroid"] {
+    --side-accent: var(--accent-asteroid);
+  }
+
+  .scoreboard__side[data-side] {
+    border-left-color: color-mix(in oklab, var(--side-accent) 70%, transparent);
+    background: linear-gradient(
+      90deg,
+      color-mix(in oklab, var(--side-accent) 14%, transparent),
+      transparent 72%
+    );
+  }
+
+  .scoreboard__name {
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--hud-ink);
+  }
+
+  .scoreboard__score {
+    font-size: 1.7rem;
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--side-accent, var(--accent));
+    text-shadow: 0 0 1rem color-mix(in oklab, var(--side-accent, var(--accent)) 55%, transparent);
+  }
+
+  .scoreboard__draws {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin: 0;
+    padding-inline: 0.7rem;
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--hud-ink-dim);
+  }
+
+  .scoreboard__draws span {
+    font-size: 1.1rem;
+    color: var(--hud-ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* -------------------------------------------------------------------------
+     Interface controls. Cells are excluded: they are the Board, not chrome.
+  ------------------------------------------------------------------------- */
+  button:not(.cell) {
+    cursor: pointer;
+    padding: 0.7rem 1.15rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--accent);
+    border: 1px solid var(--accent-line);
+    border-radius: 0.55rem;
+    background: linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--accent) 16%, transparent),
+      color-mix(in oklab, var(--accent) 5%, transparent)
+    );
+    box-shadow:
+      0 0 1.2rem -0.5rem var(--accent-glow),
+      inset 0 0 0 1px rgb(255 255 255 / 0.04);
+    transition:
+      border-color 180ms ease,
+      box-shadow 180ms ease,
+      transform 120ms ease;
+  }
+
+  button:not(.cell):active {
+    transform: translateY(1px);
+  }
+
+  /* A page-level control, such as New Game, sits centred under its panel. */
+  main > button:not(.cell) {
+    display: block;
+    margin-inline: auto;
+  }
+
+  @media (hover: hover) {
+    button:not(.cell):hover {
+      border-color: var(--accent);
+      box-shadow:
+        0 0 1.5rem -0.35rem var(--accent-glow),
+        inset 0 0 0 1px rgb(255 255 255 / 0.06);
+    }
+  }
+
+  /* Scoped to the panel so it outranks the generic control styling above. */
+  .scoreboard .scoreboard__reset {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.68rem;
+    letter-spacing: 0.16em;
+  }
+
+  /* Wider screens: room for the Board and the Scoreboard to sit well together. */
+  @media (min-width: 48rem) {
+    .space__planet {
+      top: auto;
+      right: -6vw;
+      bottom: -18vh;
+      width: min(46vw, 38rem);
+      opacity: 0.5;
+    }
+
+    .board {
+      width: min(100% - 1.25rem, 34rem);
+    }
+  }
+
+  /* A desktop layout for the page the Board and the Scoreboard are placed in: the title
+     and the status line across the top, the two panels side by side beneath them, and
+     New Game under the pair. It is keyed on the panels themselves, so it only applies
+     when both are there, and a page that lays itself out differently overrides it. */
+  @media (min-width: 64rem) {
+    main:has(> .board):has(> .scoreboard) {
+      display: grid;
+      grid-template-columns: minmax(0, 34rem) minmax(0, 22rem);
+      justify-content: center;
+      align-items: start;
+      column-gap: clamp(1.5rem, 3vw, 2.5rem);
+      row-gap: clamp(0.75rem, 2vw, 1.25rem);
+    }
+
+    main:has(> .board):has(> .scoreboard) > h1,
+    main:has(> .board):has(> .scoreboard) > p {
+      grid-column: 1 / -1;
+    }
+
+    main:has(> .board):has(> .scoreboard) > .board {
+      grid-column: 1;
+      grid-row: 3;
+    }
+
+    main:has(> .board):has(> .scoreboard) > .scoreboard {
+      grid-column: 2;
+      grid-row: 3;
+      align-self: center;
+    }
+
+    main:has(> .board):has(> .scoreboard) > button:not(.cell) {
+      grid-column: 1 / -1;
+      grid-row: 4;
+      justify-self: center;
+    }
+  }
 }
 
-/* The three Cells of the Winning line. */
-[data-winning] {
-  outline: 2px solid currentColor;
+/* ---------------------------------------------------------------------------
+   Keyframes. Every animation in the interface is declared here, so the whole
+   set can be frozen in one place.
+--------------------------------------------------------------------------- */
+@keyframes mark-place {
+  0% {
+    opacity: 0;
+    transform: scale(0.45) rotate(-10deg);
+  }
+
+  55% {
+    opacity: 1;
+    transform: scale(1.08) rotate(2deg);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes rocket-flame {
+  0% {
+    opacity: 1;
+    transform: scaleY(1) scaleX(1);
+  }
+
+  33% {
+    opacity: 0.82;
+    transform: scaleY(0.78) scaleX(1.08);
+  }
+
+  66% {
+    opacity: 1;
+    transform: scaleY(1.1) scaleX(0.94);
+  }
+
+  100% {
+    opacity: 0.9;
+    transform: scaleY(0.9) scaleX(1.02);
+  }
+}
+
+@keyframes rocket-glow {
+  from {
+    opacity: 0.35;
+    transform: scale(0.92);
+  }
+
+  to {
+    opacity: 0.72;
+    transform: scale(1.1);
+  }
+}
+
+@keyframes asteroid-tumble {
+  from {
+    transform: rotate(-6deg) translateY(-1px);
+  }
+
+  to {
+    transform: rotate(6deg) translateY(1px);
+  }
+}
+
+@keyframes nebula-drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  to {
+    transform: translate3d(-3%, 2%, 0) scale(1.08);
+  }
 }
