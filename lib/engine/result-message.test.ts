@@ -5,8 +5,8 @@ import {
   resultKind,
   resultLine,
   resultLineIndex,
-  resultMessage,
   type PlayerNames,
+  type RandomSource,
   type ResultKind,
   type SettledOutcome,
 } from "./index";
@@ -65,6 +65,19 @@ function fillIn(template: string, outcome: SettledOutcome, playerNames: PlayerNa
     .replace(/\{other\}/g, () => other);
 }
 
+/**
+ * A line read out the way a readout reads one: the outcome's own line is chosen once from the
+ * randomness it is handed, and that line is then written over the names. It is the composition
+ * every caller of the module makes, so these cases drive both halves at once.
+ */
+function readLine(
+  outcome: SettledOutcome,
+  playerNames: PlayerNames,
+  random: RandomSource,
+): string {
+  return resultLine(outcome, resultLineIndex(outcome, random), playerNames);
+}
+
 describe("resultKind", () => {
   it("names the kind of result each outcome is", () => {
     for (const { outcome, kind } of OUTCOMES) {
@@ -73,14 +86,14 @@ describe("resultKind", () => {
   });
 });
 
-describe("resultMessage", () => {
+describe("reading a line out", () => {
   it("returns one of the outcome's own lines", () => {
     for (const { outcome, kind } of OUTCOMES) {
       for (const names of [DEFAULT_NAMES, RENAMED]) {
         const ownLines = linesFor(outcome, names);
 
         for (const value of [...everyIndex(kind), 0.999, 1]) {
-          expect(ownLines).toContain(resultMessage(outcome, names, always(value)));
+          expect(ownLines).toContain(readLine(outcome, names, always(value)));
         }
       }
     }
@@ -93,7 +106,7 @@ describe("resultMessage", () => {
       );
 
       for (const value of everyIndex(kind)) {
-        expect(otherLines).not.toContain(resultMessage(outcome, RENAMED, always(value)));
+        expect(otherLines).not.toContain(readLine(outcome, RENAMED, always(value)));
       }
     }
   });
@@ -102,20 +115,20 @@ describe("resultMessage", () => {
     for (const { outcome } of OUTCOMES) {
       const lines = linesFor(outcome, DEFAULT_NAMES);
 
-      expect(resultMessage(outcome, DEFAULT_NAMES, always(0))).toBe(lines[0]);
-      expect(resultMessage(outcome, DEFAULT_NAMES, always(0.5))).toBe(
+      expect(readLine(outcome, DEFAULT_NAMES, always(0))).toBe(lines[0]);
+      expect(readLine(outcome, DEFAULT_NAMES, always(0.5))).toBe(
         lines[Math.floor(lines.length / 2)],
       );
-      expect(resultMessage(outcome, DEFAULT_NAMES, always(0.999))).toBe(lines[lines.length - 1]);
+      expect(readLine(outcome, DEFAULT_NAMES, always(0.999))).toBe(lines[lines.length - 1]);
       // The top of the range belongs to the last line rather than to no line at all.
-      expect(resultMessage(outcome, DEFAULT_NAMES, always(1))).toBe(lines[lines.length - 1]);
+      expect(readLine(outcome, DEFAULT_NAMES, always(1))).toBe(lines[lines.length - 1]);
     }
   });
 
   it("can reach every line of an outcome", () => {
     for (const { outcome, kind } of OUTCOMES) {
       const reached = new Set(
-        everyIndex(kind).map((value) => resultMessage(outcome, DEFAULT_NAMES, always(value))),
+        everyIndex(kind).map((value) => readLine(outcome, DEFAULT_NAMES, always(value))),
       );
 
       expect(reached.size).toBe(RESULT_MESSAGES[kind].length);
@@ -126,10 +139,10 @@ describe("resultMessage", () => {
     for (const { outcome } of OUTCOMES) {
       const firstRun = seeded(20251206);
       const secondRun = seeded(20251206);
-      const lines = Array.from({ length: 20 }, () => resultMessage(outcome, RENAMED, firstRun));
+      const lines = Array.from({ length: 20 }, () => readLine(outcome, RENAMED, firstRun));
 
       expect(lines).toEqual(
-        Array.from({ length: 20 }, () => resultMessage(outcome, RENAMED, secondRun)),
+        Array.from({ length: 20 }, () => readLine(outcome, RENAMED, secondRun)),
       );
       expect(new Set(lines).size).toBeLessThanOrEqual(RESULT_MESSAGES[resultKind(outcome)].length);
     }
@@ -150,13 +163,13 @@ describe("resultMessage", () => {
   });
 });
 
-describe("resultMessage names", () => {
+describe("the names in a result line", () => {
   it("writes a renamed Player into every Win line", () => {
     for (const side of ["rocket", "asteroid"] as const) {
       const win: SettledOutcome = { status: "win", side, line: [0, 1, 2] };
 
       for (const value of everyIndex(resultKind(win))) {
-        const line = resultMessage(win, RENAMED, always(value));
+        const line = readLine(win, RENAMED, always(value));
 
         expect(line).toContain(RENAMED[side]);
         expect(line).not.toContain(DEFAULT_NAMES[side]);
@@ -169,10 +182,10 @@ describe("resultMessage names", () => {
     const asteroidWin: SettledOutcome = { status: "win", side: "asteroid", line: [0, 1, 2] };
 
     // The second line of each Win names both Players: the winner first, then the other.
-    expect(resultMessage(rocketWin, RENAMED, always(0.25))).toBe(
+    expect(readLine(rocketWin, RENAMED, always(0.25))).toBe(
       "Ada completes the trajectory. Boulder, we suggest a different orbit.",
     );
-    expect(resultMessage(asteroidWin, RENAMED, always(0.25))).toBe(
+    expect(readLine(asteroidWin, RENAMED, always(0.25))).toBe(
       "Boulder carves the Winning line. Ada reports light debris damage.",
     );
   });
@@ -181,7 +194,7 @@ describe("resultMessage names", () => {
     for (const { outcome, kind } of OUTCOMES) {
       for (const names of [DEFAULT_NAMES, RENAMED]) {
         for (const value of [...everyIndex(kind), 0.999, 1]) {
-          expect(resultMessage(outcome, names, always(value))).not.toMatch(/[{}]/);
+          expect(readLine(outcome, names, always(value))).not.toMatch(/[{}]/);
         }
       }
     }
@@ -195,7 +208,7 @@ describe("resultMessage names", () => {
 
   it("names nobody in a Draw", () => {
     for (const value of everyIndex("draw")) {
-      const line = resultMessage({ status: "draw" }, RENAMED, always(value));
+      const line = readLine({ status: "draw" }, RENAMED, always(value));
 
       expect(RESULT_MESSAGES.draw).toContain(line);
       expect(line).not.toContain("Ada");
@@ -207,9 +220,9 @@ describe("resultMessage names", () => {
     for (const { outcome } of OUTCOMES) {
       for (const value of [0, 0.25, 0.5, 0.75]) {
         const before = linesFor(outcome, DEFAULT_NAMES).indexOf(
-          resultMessage(outcome, DEFAULT_NAMES, always(value)),
+          readLine(outcome, DEFAULT_NAMES, always(value)),
         );
-        const after = resultMessage(outcome, RENAMED, always(value));
+        const after = readLine(outcome, RENAMED, always(value));
 
         expect(after).toBe(linesFor(outcome, RENAMED)[before]);
       }
@@ -220,7 +233,7 @@ describe("resultMessage names", () => {
     const dollar: PlayerNames = { rocket: "A$&B", asteroid: "C$`D" };
     const win: SettledOutcome = { status: "win", side: "rocket", line: [0, 1, 2] };
 
-    const line = resultMessage(win, dollar, always(0));
+    const line = readLine(win, dollar, always(0));
 
     expect(line).toContain("A$&B");
     expect(line).not.toContain("{winner}");

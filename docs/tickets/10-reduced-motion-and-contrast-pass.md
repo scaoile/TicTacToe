@@ -83,7 +83,7 @@ Unchanged and passing (measured on the realistic backdrop, peak over-estimate in
 
 Two things were still under 3:1 when this pass finished, both measured above: the Scoreboard and Mode panel frame at **1.64:1**, and the Marks' shadowed stops (Rocket `#333d4d` **1.54:1**, Asteroid `#14110e` **1.11:1**, against lit surfaces and rim lights of 16.87, 6.06 and 9.36).
 
-**A later ticket raised both.** Ticket 14 gave the panel frames a token of their own at 3.5:1 and drew every outline that carries a Mark's identity at 3:1 or better (6.4:1 Rocket, 6.6:1 Asteroid on an occupied Cell), so neither item is exempted any more and the measurements above stay as this pass recorded them.
+**A later ticket settled one of the two and kept the other as a choice.** Ticket 14 gave the panel frames a token of their own at 3.5:1, so that exemption is closed. It also drew a contour along every outline that carries a Mark's identity, which measures 6.4:1 Rocket and 6.6:1 Asteroid on an occupied Cell, so the shape a reader identifies a Side by is no longer under the line. That was not a lightness-only change: it widened four outlines and added three where the art had none, and ticket 14 records why. The interior shadow stops above are still below 3:1 and stay there on purpose — they are the depth shading that makes the illustrations read as metal and rock, and the shape no longer depends on them. That is a deliberate choice, not a pass, and it is recorded as one rather than exempted away.
 
 ### Verification
 

@@ -144,9 +144,12 @@ describe("each Mode's Starter", () => {
     expect(drawn.round.outcome).toEqual({ status: "draw" });
     expect(drawn.starters["two-player"]).toBe("rocket");
     expect(drawn.starters["vs-computer"]).toBe("asteroid");
-    // The Draw went onto the played Mode's Scoreboard, and only there.
-    expect(drawn.scoreboards["two-player"].draws).toBe(1);
-    expect(drawn.scoreboards["vs-computer"].draws).toBe(0);
+    // The Draw went onto the played Mode's Scoreboard, and only there: each Mode keeps the
+    // Rocket Win it already had.
+    expect(drawn.scoreboards).toEqual({
+      "two-player": { rocket: 1, asteroid: 0, draws: 1 },
+      "vs-computer": { rocket: 1, asteroid: 0, draws: 0 },
+    });
   });
 
   it("opens a New Game with the played Mode's Starter and disturbs no other", () => {

@@ -35,13 +35,16 @@ import {
 /** How long the Computer appears to think before its Mark lands. */
 const COMPUTER_THINKING_MS = 500;
 
-/** What the person is asked before a Mode switch abandons the Round in progress. */
-const MODE_SWITCH_QUESTION =
-  "Switching Mode starts a new Round. The Round in progress will be abandoned. Continue?";
+/** What the person switches, as the question about abandoning the Round names it. */
+type SwitchName = "Mode" | "Side";
 
-/** What the person is asked before choosing another Side abandons the Round in progress. */
-const SIDE_SWITCH_QUESTION =
-  "Switching Side starts a new Round. The Round in progress will be abandoned. Continue?";
+/** The half of that question both switches ask in the same words: what the switch costs. */
+const ABANDONED_ROUND_WARNING = "The Round in progress will be abandoned. Continue?";
+
+/** What the person is asked before a switch abandons the Round in progress. */
+function abandonRoundQuestion(switchName: SwitchName): string {
+  return `Switching ${switchName} starts a new Round. ${ABANDONED_ROUND_WARNING}`;
+}
 
 export default function Home() {
   const [game, setGame] = useState<Game>(createGame);
@@ -79,16 +82,31 @@ export default function Home() {
   // The Side whose accent the interface wears: the winner's once the Round is decided.
   const accentSide = round.outcome.status === "win" ? round.outcome.side : round.activeSide;
 
-  function handleSwitchMode(mode: Mode) {
-    if (needsModeConfirmation(game, mode) && !window.confirm(MODE_SWITCH_QUESTION)) return;
+  /**
+   * Both switches start a fresh Round, so both go through here: the person is asked first when
+   * the switch would abandon a started Round. The question still names what is being switched,
+   * because a Mode and a Side are two different things to the person choosing.
+   */
+  function handleSwitch(
+    switchName: SwitchName,
+    needsConfirmation: boolean,
+    switchGame: (game: Game) => Game,
+  ) {
+    if (needsConfirmation && !window.confirm(abandonRoundQuestion(switchName))) return;
 
-    setGame((current) => switchMode(current, mode));
+    setGame(switchGame);
+  }
+
+  function handleSwitchMode(mode: Mode) {
+    handleSwitch("Mode", needsModeConfirmation(game, mode), (current) =>
+      switchMode(current, mode),
+    );
   }
 
   function handleChooseSide(side: Side) {
-    if (needsSideConfirmation(game, side) && !window.confirm(SIDE_SWITCH_QUESTION)) return;
-
-    setGame((current) => chooseSide(current, side));
+    handleSwitch("Side", needsSideConfirmation(game, side), (current) =>
+      chooseSide(current, side),
+    );
   }
 
   function handlePlaceMark(cellIndex: number) {

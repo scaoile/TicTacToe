@@ -1,12 +1,5 @@
 import { otherSide } from "./game";
-import type { Outcome, PlayerNames, Side } from "./types";
-
-/**
- * A source of randomness: a function returning a number in [0, 1), the shape of
- * `Math.random`. The caller supplies it, so a test can hand in a fixed one and reach the
- * same line every time.
- */
-export type RandomSource = () => number;
+import type { Outcome, PlayerNames, RandomSource, Side } from "./types";
 
 /** The outcomes of a settled Round: the three that have a result message of their own. */
 export type SettledOutcome = Exclude<Outcome, { status: "in-progress" }>;
@@ -63,26 +56,13 @@ export function resultKind(outcome: SettledOutcome): ResultKind {
 }
 
 /**
- * The result message of a settled Round: one of that outcome's own lines, filled with the
- * names the two Players go by and chosen with the randomness the caller supplies. The choice
- * is the only randomness involved, so the same outcome and the same randomness always give
- * the same line, whatever the names are.
- */
-export function resultMessage(
-  outcome: SettledOutcome,
-  playerNames: PlayerNames,
-  random: RandomSource,
-): string {
-  return resultLine(outcome, resultLineIndex(outcome, random), playerNames);
-}
-
-/**
  * Which of the outcome's own lines to read out, chosen with the randomness the caller
  * supplies.
  *
  * The choice is separate from writing the line so that the interface can pick once per Round
  * and keep that line: a redraw for something else, such as a rename or a Reset scores, then
- * changes the names in the line without swapping the line itself under the reader.
+ * changes the names in the line without swapping the line itself under the reader. A line is
+ * therefore read out with this and `resultLine` together, the index first.
  */
 export function resultLineIndex(outcome: SettledOutcome, random: RandomSource): number {
   const lines = RESULT_MESSAGES[resultKind(outcome)];

@@ -1,8 +1,11 @@
 /** One of the two opposing factions in a Round: Rocket or Asteroid. */
 export type Side = "rocket" | "asteroid";
 
+/** The number of Cells along one edge of the Board. */
+export const BOARD_SIZE = 3;
+
 /** The number of Cells on the Board. */
-export const CELL_COUNT = 9;
+export const CELL_COUNT = BOARD_SIZE * BOARD_SIZE;
 
 /** The Mark of the Side that claimed a Cell, or null while the Cell is empty. */
 export type Cell = Side | null;
@@ -113,3 +116,11 @@ export interface Game {
   readonly scoreboards: Scoreboards;
   readonly starters: Starters;
 }
+
+/**
+ * A source of randomness: a function answering with a number in [0, 1), exactly as
+ * `Math.random` does. It is handed in by the caller rather than reached for by the engine, so
+ * that the Computer's Easy and Medium play and the choice of a result line can be made
+ * deterministic in a test.
+ */
+export type RandomSource = () => number;

@@ -12,7 +12,7 @@ import {
   switchMode,
   type Difficulty,
   type Game,
-  type Random,
+  type RandomSource,
   type Side,
 } from "./index";
 
@@ -29,12 +29,12 @@ const RANDOM_VALUES: readonly number[] = [
 ];
 
 /** A random source that answers with `value` every time it is asked. */
-function fixed(value: number): Random {
+function fixed(value: number): RandomSource {
   return () => value;
 }
 
 /** A random source that fails the moment it is read. */
-const UNREAD: Random = () => {
+const UNREAD: RandomSource = () => {
   throw new Error("the random source was consulted");
 };
 

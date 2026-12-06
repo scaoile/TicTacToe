@@ -1,4 +1,4 @@
-export { computerMove, isComputerTurn, type Random } from "./computer";
+export { computerMove, isComputerTurn } from "./computer";
 export {
   chooseDifficulty,
   chooseSide,
@@ -19,13 +19,12 @@ export {
   resultKind,
   resultLine,
   resultLineIndex,
-  resultMessage,
-  type RandomSource,
   type ResultKind,
   type SettledOutcome,
 } from "./result-message";
 export { STORAGE_KEY, browserStorage, loadGame, saveGame, type StorageLike } from "./storage";
 export {
+  BOARD_SIZE,
   CELL_COUNT,
   DEFAULT_DIFFICULTY,
   DEFAULT_MODE,
@@ -39,6 +38,7 @@ export {
   type Mode,
   type Outcome,
   type PlayerNames,
+  type RandomSource,
   type Round,
   type Scoreboards,
   type Scores,

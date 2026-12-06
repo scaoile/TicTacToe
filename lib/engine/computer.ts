@@ -1,12 +1,12 @@
 import { otherSide, placeRoundMark } from "./game";
-import { CELL_COUNT, type Board, type Game, type Round, type Side } from "./types";
-
-/**
- * A source of randomness: a number in [0, 1), exactly as `Math.random` answers. It is handed
- * in by the caller rather than taken from the module, so that Easy and Medium can be tested
- * against the same values every time.
- */
-export type Random = () => number;
+import {
+  CELL_COUNT,
+  type Board,
+  type Game,
+  type RandomSource,
+  type Round,
+  type Side,
+} from "./types";
 
 /**
  * How much a Win is worth to the Computer, before the number of Marks it took is subtracted.
@@ -45,7 +45,7 @@ export function isComputerTurn(game: Game): boolean {
  * `random` is consulted only by Easy and Medium, and only to pick a Cell when the Difficulty
  * has no forced answer; Hard never reads it.
  */
-export function computerMove(game: Game, random: Random): number | null {
+export function computerMove(game: Game, random: RandomSource): number | null {
   if (!isComputerTurn(game)) return null;
 
   const computerSide = otherSide(game.playerSide);
@@ -90,7 +90,7 @@ function winningCell(round: Round, side: Side): number | null {
  * are empty. The drawn Cell always exists, however the source behaves: a value at or above 1
  * or below 0 still lands on the Board.
  */
-function arbitraryCell(board: Board, random: Random): number {
+function arbitraryCell(board: Board, random: RandomSource): number {
   const cells = emptyCells(board);
 
   const drawn = Math.floor(random() * cells.length);

@@ -1,5 +1,12 @@
 import { useRef, useState, type KeyboardEvent } from "react";
-import type { Board as BoardCells, Cell, PlayerNames, Side, WinningLine } from "@/lib/engine";
+import {
+  BOARD_SIZE,
+  type Board as BoardCells,
+  type Cell,
+  type PlayerNames,
+  type Side,
+  type WinningLine,
+} from "@/lib/engine";
 import { Mark } from "./Marks";
 import { WinCelebration } from "./WinCelebration";
 
@@ -24,9 +31,6 @@ type BoardProps = {
   locked?: boolean;
   onPlaceMark: (cellIndex: number) => void;
 };
-
-/** The number of Cells along one edge of the Board. */
-const BOARD_SIZE = 3;
 
 /** The four corner brackets of the HUD panel, in clockwise order from the top left. */
 const CORNERS = ["tl", "tr", "bl", "br"] as const;

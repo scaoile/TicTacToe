@@ -96,7 +96,7 @@ export function switchMode(game: Game, mode: Mode): Game {
 export function needsModeConfirmation(game: Game, mode: Mode): boolean {
   if (mode === game.mode) return false;
 
-  return game.round.board.some((cell) => cell !== null);
+  return roundHasMarks(game);
 }
 
 /**
@@ -112,6 +112,15 @@ export function needsSideConfirmation(game: Game, side: Side): boolean {
   if (game.mode !== "vs-computer") return false;
   if (side === game.playerSide) return false;
 
+  return roundHasMarks(game);
+}
+
+/**
+ * Whether the Round has been started: at least one Mark is on the Board. It is the test both
+ * switches share, since a Mode switch and a Side switch abandon a Round on the same condition:
+ * one still on an empty Board costs the person nothing.
+ */
+function roundHasMarks(game: Game): boolean {
   return game.round.board.some((cell) => cell !== null);
 }
 
@@ -289,10 +298,11 @@ export function otherSide(side: Side): Side {
 }
 
 /**
- * The name of a Side, as the interface writes it: Rocket or Asteroid.
+ * The default Player name of a Side, as the interface writes it: Rocket or Asteroid.
  *
- * It is the Player's default name, since a Player is named after their Side until they change
- * it, so a Side's own name and its Player's first name are one thing rather than two.
+ * It is where a Player's name starts out, not a name the Side owns: a Side is the faction that
+ * holds Marks and scores, while the Player is whoever controls it, so all this returns is the
+ * label that Side's Player goes by until that Player renames themselves.
  */
 export function sideName(side: Side): string {
   return DEFAULT_PLAYER_NAMES[side];

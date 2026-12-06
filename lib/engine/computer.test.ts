@@ -11,7 +11,7 @@ import {
   switchMode,
   type Difficulty,
   type Game,
-  type Random,
+  type RandomSource,
   type Side,
 } from "./index";
 
@@ -21,7 +21,7 @@ const ALL_CELLS = [0, 1, 2, 3, 4, 5, 6, 7, 8];
  * A random source that fails the moment it is read, which is how these cases show that the
  * perfect play of Hard takes no randomness at all.
  */
-const UNUSED_RANDOM: Random = () => {
+const UNUSED_RANDOM: RandomSource = () => {
   throw new Error("Hard consulted the random source");
 };
 

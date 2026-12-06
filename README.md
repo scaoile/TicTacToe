@@ -58,13 +58,15 @@ The other scripts:
 npm test
 ```
 
-The rules live in one pure, framework-independent engine in `lib/engine`, and that public
-interface is the only test seam: every test file sits in the engine's folder beside the code it
-covers, and reaches that code only through the barrel `lib/engine/index.ts`. The tests drive it
-through its state transitions — turns, Wins and Draws, Starter alternation, abandoned Rounds,
-per-Mode Scoreboards and Starters, renaming, Computer play at each Difficulty, the choice of
-result message, and the parsing and saving of stored state — and assert on the resulting state.
-No browser is involved.
+The rules live in one framework-independent engine in `lib/engine`, and that public interface is
+the only test seam: every test file sits in the engine's folder beside the code it covers, and
+reaches that code only through the barrel `lib/engine/index.ts`. The tests drive it through its
+state transitions — turns, Wins and Draws, Starter alternation, abandoned Rounds, per-Mode
+Scoreboards and Starters, renaming, Computer play at each Difficulty, the choice of result
+message, and the parsing and saving of stored state — and assert on the resulting state. The one
+part of the engine that is not pure is the storage adapter at its edge, which is handed the
+storage it writes through and never throws: a read or a write that fails leaves the Game running
+and simply stops remembering. No browser is involved.
 
 Styling, animation, layout, keyboard play and screen-reader announcements sit outside that seam
 and are checked by hand.
@@ -94,7 +96,7 @@ on.
 
 | Path | What it holds |
 | --- | --- |
-| `lib/engine/` | The game rules, pure and framework-independent. The only test seam. |
+| `lib/engine/` | The game rules, plus the thin storage boundary at their edge. Reached only through the barrel. The only test seam. |
 | `lib/engine/result-message.ts` | The mission-control lines and how one is chosen |
 | `lib/engine/storage.ts` | The adapter that reads and writes the saved Game in local storage |
 | `app/page.tsx` | The page: the engine calls, and the wiring of the components |

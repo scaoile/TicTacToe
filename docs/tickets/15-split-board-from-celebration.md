@@ -39,7 +39,7 @@ type WinCelebrationProps = {
 export function WinCelebration({ line, side }: WinCelebrationProps);
 ```
 
-It is a pure presentational component: no state, no refs, no effects, no callbacks, no new imports beyond the two engine types. Its `cellCentre` geometry and particle tables are private to the file, and it carries a `BOARD_SIZE = 3` of its own for that geometry only, so the Board's constant stays the Board's.
+It is a pure presentational component: no state, no refs, no effects, no callbacks, no new imports beyond the two engine types. Its `cellCentre` geometry and particle tables are private to the file, and it carried a `BOARD_SIZE = 3` of its own for that geometry only, so the Board's constant stayed the Board's. (Ticket 16 has since lifted that number into the engine, so both components now read one `BOARD_SIZE` from `lib/engine`.)
 
 ### The Board, unchanged
 
@@ -76,7 +76,7 @@ The layer is one `<svg aria-hidden="true" focusable="false">` holding only `<g>`
 
 - `npx tsc --noEmit` — clean, exit 0.
 - `npx eslint app components lib` — clean, exit 0.
-- `npx vitest run` — 160/160 passing across 10 files (the engine, storage and result-message suites; no component tests exist, and the suite is untouched).
+- `npx vitest run` — 160/160 passing across 10 files, which is the count as it stood when this pass ran; the suite is at 168 now. (The engine, storage and result-message suites as they then were; no component tests exist, and the suite was untouched.)
 - `npm run build` was not run here: the orchestrator owns installs and builds in this working tree. The change adds one presentational component file and one import, and leaves every existing import, type and class name where it was, so the build has nothing new to fail on.
 - No browser was available, so the visual checks are the class-name and attribute checks above against `app/globals.css`, plus the reduced-motion block at `:1330`–`:1344`, which still names every animated celebration class.
 

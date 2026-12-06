@@ -1,13 +1,10 @@
-import type { Side, WinningLine } from "@/lib/engine";
+import { BOARD_SIZE, type Side, type WinningLine } from "@/lib/engine";
 
 /** The props of the celebration of a Win: its Winning line and the Side that holds it. */
 type WinCelebrationProps = {
   line: WinningLine;
   side: Side;
 };
-
-/** The number of Cells along one edge of the Board, which sets the layer's own grid. */
-const BOARD_SIZE = 3;
 
 /**
  * Where the centre of each Cell column or row falls in the celebration layer's 0–100 square:

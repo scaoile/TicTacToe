@@ -91,7 +91,7 @@ Two people can take turns on one screen, or one person can play the Computer at 
 - **Persistence**: The Scoreboards, Player names, per-Mode Starter alternation state, and the chosen Mode, Side and Difficulty are saved in the browser's local storage and restored on load. A failure to read, parse or write storage must never break the game; it falls back to defaults.
 - **Computer turn timing**: The Computer waits roughly 500 ms before moving, and the Board ignores input from the person during that time.
 - **Defaults**: Player names are "Rocket" and "Asteroid"; the very first Round's Starter is Rocket; default Mode is Two Player.
-- **Mode switch behaviour**: Switching Mode discards the Round in progress and starts a new one. A confirmation is shown only if at least one Mark is on the Board.
+- **Mode switch behaviour**: Switching Mode discards the Round in progress and starts a new one. A confirmation is shown only if at least one Mark is on the Board. Choosing the other Side in vs Computer Mode does the same, since the Round is played by the Side the person picked: it is discarded and a new one started, with the same confirmation only if at least one Mark is on the Board.
 - **Interaction design**:
   - Hovering an empty Cell shows a ghost of the active Side's Mark.
   - Placement animates the Mark into the Cell.
