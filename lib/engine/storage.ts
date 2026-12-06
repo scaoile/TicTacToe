@@ -1,4 +1,13 @@
-import { createGame, parseGame, serializeGame, type Game } from "./engine";
+/**
+ * The engine's edge to the browser: the one place a saved Game is read from and written to
+ * local storage.
+ *
+ * The storage it writes through is handed in, so the rules above it stay pure and a test can
+ * save into a stand-in that answers, or refuses, exactly as a blocked browser might.
+ */
+import { createGame } from "./game";
+import { parseGame, serializeGame } from "./persistence";
+import type { Game } from "./types";
 
 /** The part of the Web Storage API the Game is saved through. */
 export type StorageLike = Pick<Storage, "getItem" | "setItem">;

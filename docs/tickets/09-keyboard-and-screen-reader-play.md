@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
 - [x] Arrow keys move between Cells, and Enter or Space places a Mark
 - [x] Focus is always visible and never gets trapped

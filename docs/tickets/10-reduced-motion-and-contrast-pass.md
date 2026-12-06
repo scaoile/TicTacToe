@@ -4,7 +4,7 @@
 
 **Blocked by:** 04, 05
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
 - [x] With the system reduced-motion preference on, the starfield freezes and non-essential animation (flame flicker, tumble, ghost pulsing, particle bursts) is removed
 - [x] With reduced motion on, a Win or Draw is still clearly shown through static highlighting and text
@@ -81,10 +81,9 @@ Unchanged and passing (measured on the realistic backdrop, peak over-estimate in
 - Cells: hover border 4.58, winning border 6.33 / 5.10; Board panel border 4.56, corner brackets 7.03 / 5.64.
 - Marks: Rocket hull lit 16.87, Asteroid body lit 6.06, Asteroid rim light 9.36.
 
-Two things are left failing on purpose, both documented here rather than “fixed”:
+Two things were still under 3:1 when this pass finished, both measured above: the Scoreboard and Mode panel frame at **1.64:1**, and the Marks' shadowed stops (Rocket `#333d4d` **1.54:1**, Asteroid `#14110e` **1.11:1**, against lit surfaces and rim lights of 16.87, 6.06 and 9.36).
 
-- **Scoreboard panel border 1.64:1** (`--hud-line`, also the Mode panel frame). A decorative container outline, not a control boundary and not a mark: WCAG 1.4.11 covers the parts of a component that identify it and its state, and the Scoreboard is identified by its name, its score and its per-Side rule (5.47 / 4.46). Raising it to 3:1 would have drawn bright frames around both panels, which is a look change rather than a contrast fix. Its sibling token, the one the Cell grid actually needed, was raised.
-- **The Marks' shadowed stops** (Rocket `#333d4d` 1.54:1, Asteroid `#14110e` 1.11:1). These are depth shading inside the illustration, not an edge the reader has to resolve: the shapes read from their lit surfaces and rim lights (16.87, 6.06, 9.36) and from the Cell's accessible label, which names the Side. Lifting the dark stops to 3:1 would need roughly `#6d6353` weathering the whole rock, which would flatten the realistic art the spec asks for.
+**A later ticket raised both.** Ticket 14 gave the panel frames a token of their own at 3.5:1 and drew every outline that carries a Mark's identity at 3:1 or better (6.4:1 Rocket, 6.6:1 Asteroid on an occupied Cell), so neither item is exempted any more and the measurements above stay as this pass recorded them.
 
 ### Verification
 

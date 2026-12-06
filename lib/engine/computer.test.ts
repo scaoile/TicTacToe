@@ -7,12 +7,10 @@ import {
   createGame,
   isComputerTurn,
   otherSide,
-  parseGame,
   placeMark,
   switchMode,
   type Difficulty,
   type Game,
-  type Outcome,
   type Random,
   type Side,
 } from "./index";
@@ -34,28 +32,36 @@ function vsComputer(difficulty: Difficulty, playerSide: Side): Game {
   return chooseDifficulty(chooseSide(mode, playerSide), difficulty);
 }
 
-/**
- * A vs Computer Game with a Board set up directly, which is how a position the Computer has
- * to answer at once is reached. The Round is seeded through the engine's stored form.
- */
-function seeded(
-  difficulty: Difficulty,
-  playerSide: Side,
-  board: readonly (Side | null)[],
-  activeSide: Side,
-  outcome: Outcome = { status: "in-progress" },
-): Game {
-  return parseGame({
-    mode: "vs-computer",
-    playerSide,
-    difficulty,
-    round: { board, activeSide, outcome },
-  });
-}
-
 /** Plays the given Cells in order from the current Game, one Mark per turn. */
 function playFrom(game: Game, cellIndices: readonly number[]): Game {
   return cellIndices.reduce<Game>((current, cellIndex) => placeMark(current, cellIndex), game);
+}
+
+/**
+ * A vs Computer Game at `difficulty` in which the person plays `playerSide` and the Round is
+ * already under way, with Rocket holding `rocketCells` and Asteroid `asteroidCells`.
+ *
+ * The Marks are played a Mark at a time from the Round's opening, Rocket first, so the position
+ * is one a Round can actually reach: Rocket holds either as many Cells as Asteroid or exactly
+ * one more. The Side to move follows from that, and a position that could not be played is
+ * refused rather than quietly built another way.
+ */
+function vsComputerWith(
+  difficulty: Difficulty,
+  playerSide: Side,
+  rocketCells: readonly number[],
+  asteroidCells: readonly number[],
+): Game {
+  const lead = rocketCells.length - asteroidCells.length;
+  if (lead !== 0 && lead !== 1) {
+    throw new Error("Rocket opens the Round, so it holds as many Cells as Asteroid or one more");
+  }
+
+  const cells = rocketCells.flatMap((cell, index) =>
+    index < asteroidCells.length ? [cell, asteroidCells[index]] : [cell],
+  );
+
+  return playFrom(vsComputer(difficulty, playerSide), cells);
 }
 
 /**
@@ -109,19 +115,9 @@ describe("computerMove at Hard", () => {
   });
 
   it("gives the same Cell every time it is asked about the same Board", () => {
-    const board: readonly (Side | null)[] = [
-      "rocket",
-      null,
-      "asteroid",
-      null,
-      "rocket",
-      null,
-      "asteroid",
-      null,
-      null,
-    ];
-    const once = seeded("hard", "rocket", board, "asteroid");
-    const again = seeded("hard", "rocket", board, "asteroid");
+    // Two Rounds played out the same way, so the Computer faces one Board twice.
+    const once = vsComputerWith("hard", "rocket", [0, 4, 1], [2, 6]);
+    const again = vsComputerWith("hard", "rocket", [0, 4, 1], [2, 6]);
 
     expect(computerMove(once, UNUSED_RANDOM)).not.toBeNull();
     expect(computerMove(once, UNUSED_RANDOM)).toBe(computerMove(once, UNUSED_RANDOM));
@@ -141,13 +137,8 @@ describe("computerMove at Hard", () => {
   });
 
   it("has no move once the Round is over", () => {
-    const won = seeded(
-      "hard",
-      "rocket",
-      ["rocket", "rocket", "rocket", "asteroid", "asteroid", null, null, null, null],
-      "asteroid",
-      { status: "win", side: "rocket", line: [0, 1, 2] },
-    );
+    // Rocket fills the top row, which ends the Round before the Computer can answer.
+    const won = playFrom(vsComputer("hard", "rocket"), [0, 3, 1, 4, 2]);
 
     expect(won.round.outcome.status).toBe("win");
     expect(computerMove(won, UNUSED_RANDOM)).toBeNull();
@@ -155,26 +146,16 @@ describe("computerMove at Hard", () => {
 
   it("takes a Winning line when one is open to it", () => {
     // Asteroid, the Computer, holds Cells 3 and 4 and completes the middle row at Cell 5.
-    const game = seeded(
-      "hard",
-      "rocket",
-      ["rocket", null, "rocket", "asteroid", "asteroid", null, null, null, null],
-      "asteroid",
-    );
+    const game = vsComputerWith("hard", "rocket", [0, 2, 8], [3, 4]);
 
     expect(computerMove(game, UNUSED_RANDOM)).toBe(5);
   });
 
   it("blocks the person's Winning line when it has none of its own", () => {
-    // Rocket holds Cells 0 and 1, so the Computer has to take Cell 2.
-    const game = seeded(
-      "hard",
-      "rocket",
-      ["rocket", "rocket", null, "asteroid", null, null, null, null, null],
-      "asteroid",
-    );
+    // Rocket holds Cells 6 and 7, so the Computer has to take Cell 8.
+    const game = vsComputerWith("hard", "rocket", [5, 6, 7], [2, 4]);
 
-    expect(computerMove(game, UNUSED_RANDOM)).toBe(2);
+    expect(computerMove(game, UNUSED_RANDOM)).toBe(8);
   });
 
   describe.each([

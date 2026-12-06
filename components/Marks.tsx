@@ -18,6 +18,12 @@ export function Mark({ side }: MarkProps) {
 
 /** The Rocket: brushed-metal hull, cyan porthole and a flickering engine flame. */
 function RocketMark() {
+  // A Mark is identified by its outline, so every silhouette edge carries a rim that holds
+  // 3:1 against the Cell it sits in. The shading inside the outline is depth rather than an
+  // edge and stays as the art painted it. The width keeps the edge a line rather than a
+  // sub-pixel smudge at Cell size.
+  const rim = { stroke: "#8899ad", strokeWidth: 1.5, strokeLinejoin: "round" } as const;
+
   return (
     <svg
       className="mark mark--rocket"
@@ -104,20 +110,25 @@ function RocketMark() {
       <path
         d="M35 52 C28.6 58.6 23.4 68.4 21.4 77.6 C26.2 76.4 31.4 73 35 68.6 Z"
         fill="url(#rva-rocket-fin)"
+        {...rim}
       />
       <path
         d="M65 52 C71.4 58.6 76.6 68.4 78.6 77.6 C73.8 76.4 68.6 73 65 68.6 Z"
         fill="url(#rva-rocket-fin-shade)"
+        {...rim}
       />
 
-      <path d="M43.5 76.4 L56.5 76.4 L53.2 84.6 L46.8 84.6 Z" fill="url(#rva-rocket-nozzle)" />
+      <path
+        d="M43.5 76.4 L56.5 76.4 L53.2 84.6 L46.8 84.6 Z"
+        fill="url(#rva-rocket-nozzle)"
+        {...rim}
+      />
       <path d="M45.6 79.4 L54.4 79.4 L53.2 82 L46.8 82 Z" fill="#0b1018" opacity="0.55" />
 
       <path
         d="M50 5 C57.6 12.2 64 22.4 65.4 34.6 L65.4 68.4 C65.4 74.6 61 78.6 55.4 78.6 L44.6 78.6 C39 78.6 34.6 74.6 34.6 68.4 L34.6 34.6 C36 22.4 42.4 12.2 50 5 Z"
         fill="url(#rva-rocket-shell)"
-        stroke="#2b3445"
-        strokeWidth="0.6"
+        {...rim}
       />
       <path
         d="M50 5 C56.4 11.4 61.8 20.4 64.1 30.4 L35.9 30.4 C38.2 20.4 43.6 11.4 50 5 Z"
@@ -161,6 +172,13 @@ function RocketMark() {
 
 /** The Asteroid: a cratered rock with rim lighting and a slow tumble. */
 function AsteroidMark() {
+  // The rock's own outline, so it is held at 3:1 against the Cell like the Rocket's: a
+  // warm dust edge, drawn last so neither the rim light nor the shadow along the limbs
+  // can dim the silhouette that identifies the Mark.
+  const rim = { stroke: "#a8987a", strokeWidth: 1.5, strokeLinejoin: "round" } as const;
+  const body =
+    "M51 6 C65 3.6 79 11 86 24 C93 37 92 52 86 65 C80 79 68 91 54 93 C40 95 27 87 19 74 C11 62 10 46 16 34 C22 21 36 8.4 51 6 Z";
+
   return (
     <svg
       className="mark mark--asteroid"
@@ -196,12 +214,7 @@ function AsteroidMark() {
       </defs>
 
       <g className="mark__rock">
-        <path
-          d="M51 6 C65 3.6 79 11 86 24 C93 37 92 52 86 65 C80 79 68 91 54 93 C40 95 27 87 19 74 C11 62 10 46 16 34 C22 21 36 8.4 51 6 Z"
-          fill="url(#rva-rock-body)"
-          stroke="#0f0d0b"
-          strokeWidth="0.8"
-        />
+        <path d={body} fill="url(#rva-rock-body)" />
 
         {/* Rim light along the lit edge, shadow along the dark one. */}
         <path
@@ -244,6 +257,9 @@ function AsteroidMark() {
           <circle cx="79" cy="45" r="0.8" />
           <circle cx="60" cy="84" r="0.9" />
         </g>
+
+        {/* Last, so nothing laid over the rock dims the outline that identifies it. */}
+        <path d={body} fill="none" {...rim} />
       </g>
     </svg>
   );

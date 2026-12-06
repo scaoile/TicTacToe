@@ -8,10 +8,10 @@ import {
   type Cell,
   type Difficulty,
   type Game,
-  type GameState,
   type Mode,
   type Outcome,
   type PlayerNames,
+  type Round,
   type Scoreboards,
   type Scores,
   type Side,
@@ -67,7 +67,7 @@ function asRecord(value: unknown): Record<string, unknown> {
 /**
  * The stored Round, or a fresh Round opened by `starter` when the stored one is not usable.
  */
-function readRound(value: unknown, starter: Side): GameState {
+function readRound(value: unknown, starter: Side): Round {
   const round = asRecord(value);
   const board = readBoard(round.board);
   const activeSide = readSide(round.activeSide);

@@ -8,10 +8,9 @@ import {
   type Board,
   type Difficulty,
   type Game,
-  type GameState,
   type Mode,
   type Outcome,
-  type PlayerNames,
+  type Round,
   type Scoreboards,
   type Scores,
   type Side,
@@ -43,8 +42,11 @@ const FIRST_STARTERS: Starters = { "two-player": "rocket", "vs-computer": "rocke
  * Starts a fresh Round: an empty Board, no Marks placed and `starter` as the active Side.
  *
  * Rocket is the Starter when none is given, so the very first Round opens with Rocket.
+ *
+ * It is the Round on its own, without a Game around it: the engine starts a Game's Rounds with
+ * this, while the person's New Game is `newGame`, over a Game.
  */
-export function newRound(starter: Side = "rocket"): GameState {
+export function newRound(starter: Side = "rocket"): Round {
   return {
     board: EMPTY_BOARD,
     starter,
@@ -98,6 +100,22 @@ export function needsModeConfirmation(game: Game, mode: Mode): boolean {
 }
 
 /**
+ * Whether choosing `side` would abandon a Round that has been started, which is the case only
+ * in vs Computer Mode, when the Side is not the one being played and at least one Mark is on
+ * the Board.
+ *
+ * The interface asks the person to confirm the switch when this is true, and switches straight
+ * away when it is not: `chooseSide` is only reached once the person agrees, so a declined switch
+ * leaves the Game exactly as it was.
+ */
+export function needsSideConfirmation(game: Game, side: Side): boolean {
+  if (game.mode !== "vs-computer") return false;
+  if (side === game.playerSide) return false;
+
+  return game.round.board.some((cell) => cell !== null);
+}
+
+/**
  * Chooses the Side the person plays; in vs Computer Mode the Computer takes the other Side.
  *
  * The Round in progress is an Abandoned Round, exactly as with a Mode switch: it counts for
@@ -134,7 +152,7 @@ export function renamePlayer(game: Game, side: Side, name: string): Game {
   const playerName = sanitisePlayerName(name, side);
   if (playerName === game.playerNames[side]) return game;
 
-  return { ...game, playerNames: withPlayerName(game.playerNames, side, playerName) };
+  return { ...game, playerNames: withKey(game.playerNames, side, playerName) };
 }
 
 /**
@@ -154,45 +172,33 @@ export function sanitisePlayerName(name: unknown, side: Side): string {
 }
 
 /**
- * Starts a fresh Round.
+ * Starts a fresh Round inside the Game: the New Game action.
  *
- * Called with a Game, it is the New Game action: the Board is cleared and neither the
- * Scoreboards nor the Starters are touched. The fresh Round is opened by the Mode's Starter,
- * so abandoning a Round this way leaves the first Mark where it was.
+ * The Board is cleared and neither the Scoreboards nor the Starters are touched. The fresh
+ * Round is opened by the played Mode's Starter, so abandoning a Round this way leaves the
+ * first Mark where it was.
  */
-export function newGame(): GameState;
-export function newGame(game: Game): Game;
-export function newGame(game?: Game): GameState | Game {
-  if (game === undefined) return newRound();
-
+export function newGame(game: Game): Game {
   return { ...game, round: newRound(game.starters[game.mode]) };
 }
 
 /**
- * Places the active Side's Mark in a Cell of the Round.
+ * Places the active Side's Mark in a Cell of the Round, tallying the Scoreboard and flipping
+ * the Mode's Starter when the Mark completes the Round.
  *
- * A Mark in an occupied Cell, in a Cell that does not exist, or in any Cell once the
- * Round has ended is rejected: the state is returned unchanged.
+ * A Mark in an occupied Cell, in a Cell that does not exist, or in any Cell once the Round has
+ * ended is rejected: the Game is returned unchanged. A rejected Mark also leaves the Round as
+ * it was, so a completed Round is tallied and its Starter flipped once only.
  */
-export function placeMark(state: GameState, cellIndex: number): GameState;
-/**
- * Places a Mark in the Round of a Game, tallying the Scoreboard and flipping the Mode's
- * Starter when the Mark completes the Round.
- */
-export function placeMark(game: Game, cellIndex: number): Game;
-export function placeMark(target: GameState | Game, cellIndex: number): GameState | Game {
-  if (!isGame(target)) return placeRoundMark(target, cellIndex);
-
-  const round = placeRoundMark(target.round, cellIndex);
-  // A rejected Mark leaves the Round as it was, so a completed Round is tallied and its
-  // Starter flipped once only.
-  if (round === target.round) return target;
+export function placeMark(game: Game, cellIndex: number): Game {
+  const round = placeRoundMark(game.round, cellIndex);
+  if (round === game.round) return game;
 
   return {
-    ...target,
+    ...game,
     round,
-    scoreboards: tally(target.scoreboards, target.mode, round.outcome),
-    starters: flipStarter(target.starters, target.mode, round.outcome),
+    scoreboards: tally(game.scoreboards, game.mode, round.outcome),
+    starters: flipStarter(game.starters, game.mode, round.outcome),
   };
 }
 
@@ -201,7 +207,7 @@ export function placeMark(target: GameState | Game, cellIndex: number): GameStat
  * Scoreboard alone.
  */
 export function resetScores(game: Game, mode: Mode): Game {
-  return { ...game, scoreboards: withScores(game.scoreboards, mode, ZERO_SCORES) };
+  return { ...game, scoreboards: withKey(game.scoreboards, mode, ZERO_SCORES) };
 }
 
 /** Whether the value is the index of one of the Cells on the Board. */
@@ -209,18 +215,23 @@ export function isCellIndex(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 0 && value < CELL_COUNT;
 }
 
-/** Places a Mark in the Round, without any Scoreboard. */
-function placeRoundMark(state: GameState, cellIndex: number): GameState {
-  if (state.outcome.status !== "in-progress") return state;
-  if (!isCellIndex(cellIndex)) return state;
-  if (state.board[cellIndex] !== null) return state;
+/**
+ * Places the active Side's Mark in a Cell of one Round, without any Scoreboard or Starter.
+ *
+ * This is the Round-level move the engine plays its searches out with. A Mark the person
+ * places is `placeMark`, over a Game, which tallies and flips the Starter around this one.
+ */
+export function placeRoundMark(round: Round, cellIndex: number): Round {
+  if (round.outcome.status !== "in-progress") return round;
+  if (!isCellIndex(cellIndex)) return round;
+  if (round.board[cellIndex] !== null) return round;
 
-  const side = state.activeSide;
-  const board = state.board.map((cell, index) => (index === cellIndex ? side : cell));
+  const side = round.activeSide;
+  const board = round.board.map((cell, index) => (index === cellIndex ? side : cell));
 
   return {
     board,
-    starter: state.starter,
+    starter: round.starter,
     activeSide: otherSide(side),
     outcome: findOutcome(board, side),
   };
@@ -235,24 +246,16 @@ function tally(scoreboards: Scoreboards, mode: Mode, outcome: Outcome): Scoreboa
 
   switch (outcome.status) {
     case "win": {
-      const won: Scores =
-        outcome.side === "rocket"
-          ? { ...scores, rocket: scores.rocket + 1 }
-          : { ...scores, asteroid: scores.asteroid + 1 };
-      return withScores(scoreboards, mode, won);
+      const won = withKey(scores, outcome.side, scores[outcome.side] + 1);
+      return withKey(scoreboards, mode, won);
     }
-    case "draw":
-      return withScores(scoreboards, mode, { ...scores, draws: scores.draws + 1 });
+    case "draw": {
+      const drawn = withKey(scores, "draws", scores.draws + 1);
+      return withKey(scoreboards, mode, drawn);
+    }
     default:
       return scoreboards;
   }
-}
-
-/** The Scoreboards with one Mode's Scoreboard replaced. */
-function withScores(scoreboards: Scoreboards, mode: Mode, scores: Scores): Scoreboards {
-  return mode === "two-player"
-    ? { ...scoreboards, "two-player": scores }
-    : { ...scoreboards, "vs-computer": scores };
 }
 
 /**
@@ -263,21 +266,21 @@ function withScores(scoreboards: Scoreboards, mode: Mode, scores: Scores): Score
 function flipStarter(starters: Starters, mode: Mode, outcome: Outcome): Starters {
   if (outcome.status === "in-progress") return starters;
 
-  return withStarter(starters, mode, otherSide(starters[mode]));
+  return withKey(starters, mode, otherSide(starters[mode]));
 }
 
-/** The Starters with one Mode's Starter replaced. */
-function withStarter(starters: Starters, mode: Mode, starter: Side): Starters {
-  return mode === "two-player"
-    ? { ...starters, "two-player": starter }
-    : { ...starters, "vs-computer": starter };
-}
-
-/** The Player names with one Side's Player renamed. */
-function withPlayerName(playerNames: PlayerNames, side: Side, playerName: string): PlayerNames {
-  return side === "rocket"
-    ? { ...playerNames, rocket: playerName }
-    : { ...playerNames, asteroid: playerName };
+/**
+ * A copy of `fields` with one key given a new value, the rest left as they are.
+ *
+ * Every per-key write the engine makes has this shape: one Mode's Scoreboard or Starter, or one
+ * Side's Player name.
+ */
+function withKey<Fields extends object, Key extends keyof Fields>(
+  fields: Fields,
+  key: Key,
+  value: Fields[Key],
+): Fields {
+  return { ...fields, [key]: value };
 }
 
 /** The Side that is not the one given: the Side the Computer takes in vs Computer Mode. */
@@ -285,13 +288,19 @@ export function otherSide(side: Side): Side {
   return side === "rocket" ? "asteroid" : "rocket";
 }
 
+/**
+ * The name of a Side, as the interface writes it: Rocket or Asteroid.
+ *
+ * It is the Player's default name, since a Player is named after their Side until they change
+ * it, so a Side's own name and its Player's first name are one thing rather than two.
+ */
+export function sideName(side: Side): string {
+  return DEFAULT_PLAYER_NAMES[side];
+}
+
 /** Clean Scoreboards, one per Mode. */
 function zeroScoreboards(): Scoreboards {
   return { "two-player": ZERO_SCORES, "vs-computer": ZERO_SCORES };
-}
-
-function isGame(target: GameState | Game): target is Game {
-  return "round" in target;
 }
 
 /** The outcome of a Round in which `side` has just placed a Mark. */

@@ -6,21 +6,17 @@ import {
   computerMove,
   createGame,
   newGame,
-  otherSide,
   parseGame,
   placeMark,
   serializeGame,
   switchMode,
   type Difficulty,
   type Game,
-  type Outcome,
   type Random,
   type Side,
 } from "./index";
 
 const ALL_CELLS = [0, 1, 2, 3, 4, 5, 6, 7, 8];
-
-const EMPTY_BOARD: readonly null[] = [null, null, null, null, null, null, null, null, null];
 
 /**
  * The values Easy and Medium are asked to answer for: every hundredth of the way from 0 to 1,
@@ -50,55 +46,37 @@ function vsComputer(difficulty: Difficulty, playerSide: Side): Game {
   );
 }
 
-/**
- * A vs Computer Game with a Board set up directly, which is how a position with a Win to take
- * or a loss to block is reached. The Round is seeded through the engine's stored form.
- */
-function seeded(
-  difficulty: Difficulty,
-  playerSide: Side,
-  board: readonly (Side | null)[],
-  activeSide: Side,
-  outcome: Outcome = { status: "in-progress" },
-): Game {
-  return parseGame({
-    mode: "vs-computer",
-    playerSide,
-    difficulty,
-    round: { board, activeSide, outcome },
-  });
-}
-
 /** Plays the given Cells in order from the current Game, one Mark per turn. */
 function playFrom(game: Game, cellIndices: readonly number[]): Game {
   return cellIndices.reduce<Game>((current, cellIndex) => placeMark(current, cellIndex), game);
 }
 
-/** A Round with three Cells left, no Winning line in it yet and Asteroid to move. */
-const THREE_CELLS_LEFT: readonly (Side | null)[] = [
-  "rocket",
-  "asteroid",
-  "rocket",
-  "asteroid",
-  "rocket",
-  "asteroid",
-  null,
-  null,
-  null,
-];
+/**
+ * A vs Computer Game at `difficulty` in which the person plays `playerSide` and the Round is
+ * already under way, with Rocket holding `rocketCells` and Asteroid `asteroidCells`.
+ *
+ * The Marks are played a Mark at a time from the Round's opening, Rocket first, so the position
+ * is one a Round can actually reach: Rocket holds either as many Cells as Asteroid or exactly
+ * one more. The Side to move follows from that, and a position that could not be played is
+ * refused rather than quietly built another way.
+ */
+function vsComputerWith(
+  difficulty: Difficulty,
+  playerSide: Side,
+  rocketCells: readonly number[],
+  asteroidCells: readonly number[],
+): Game {
+  const lead = rocketCells.length - asteroidCells.length;
+  if (lead !== 0 && lead !== 1) {
+    throw new Error("Rocket opens the Round, so it holds as many Cells as Asteroid or one more");
+  }
 
-/** A Round with one Cell left, no Winning line in it yet and Rocket to move. */
-const ONE_CELL_LEFT: readonly (Side | null)[] = [
-  "rocket",
-  "asteroid",
-  "asteroid",
-  "asteroid",
-  "rocket",
-  "rocket",
-  "rocket",
-  "asteroid",
-  null,
-];
+  const cells = rocketCells.flatMap((cell, index) =>
+    index < asteroidCells.length ? [cell, asteroidCells[index]] : [cell],
+  );
+
+  return playFrom(vsComputer(difficulty, playerSide), cells);
+}
 
 describe("a new Game", () => {
   it("is played at the default Difficulty, which is Medium", () => {
@@ -109,28 +87,32 @@ describe("a new Game", () => {
 
 describe("computerMove at Easy", () => {
   it("always places its Mark in an empty Cell, whatever the source answers", () => {
-    const positions: readonly { note: string; board: readonly (Side | null)[]; computer: Side }[] =
-      [
-        { note: "the Computer opens", board: EMPTY_BOARD, computer: "asteroid" },
-        { note: "three Cells are left", board: THREE_CELLS_LEFT, computer: "asteroid" },
-        { note: "one Cell is left", board: ONE_CELL_LEFT, computer: "rocket" },
-      ];
+    const positions: readonly { note: string; game: Game }[] = [
+      { note: "the Computer opens", game: vsComputer("easy", "asteroid") },
+      {
+        note: "three Cells are left",
+        game: vsComputerWith("easy", "asteroid", [0, 2, 4], [1, 3, 5]),
+      },
+      {
+        note: "one Cell is left",
+        game: vsComputerWith("easy", "asteroid", [0, 4, 5, 6], [1, 2, 3, 7]),
+      },
+    ];
 
-    for (const position of positions) {
-      const game = seeded("easy", otherSide(position.computer), position.board, position.computer);
-
+    for (const { note, game } of positions) {
       for (const value of RANDOM_VALUES) {
         const cellIndex = computerMove(game, fixed(value));
 
-        expect(cellIndex, `${position.note} at ${value}`).not.toBeNull();
-        expect(ALL_CELLS, `${position.note} at ${value}`).toContain(cellIndex);
-        expect(position.board[cellIndex ?? -1], `${position.note} at ${value}`).toBeNull();
+        expect(cellIndex, `${note} at ${value}`).not.toBeNull();
+        expect(ALL_CELLS, `${note} at ${value}`).toContain(cellIndex);
+        expect(game.round.board[cellIndex ?? -1], `${note} at ${value}`).toBeNull();
       }
     }
   });
 
   it("picks the Cell the source points at rather than a fixed one", () => {
-    const game = seeded("easy", "rocket", EMPTY_BOARD, "asteroid");
+    // Rocket, the Computer, opens on an empty Board, so every Cell is there to be taken.
+    const game = vsComputer("easy", "asteroid");
 
     expect(computerMove(game, fixed(0))).toBe(0);
     expect(computerMove(game, fixed(0.99))).toBe(8);
@@ -140,12 +122,7 @@ describe("computerMove at Easy", () => {
 
   it("overlooks a Winning line the source does not point at", () => {
     // Asteroid, the Computer, holds Cells 3 and 4 and could complete the middle row at Cell 5.
-    const game = seeded(
-      "easy",
-      "rocket",
-      ["rocket", null, "rocket", "asteroid", "asteroid", null, null, null, null],
-      "asteroid",
-    );
+    const game = vsComputerWith("easy", "rocket", [0, 2, 8], [3, 4]);
 
     expect(computerMove(game, fixed(0))).toBe(1);
     expect(computerMove(game, fixed(0.5))).toBe(6);
@@ -155,62 +132,38 @@ describe("computerMove at Easy", () => {
 describe("computerMove at Medium", () => {
   it("takes an available Winning line without asking the source", () => {
     // Asteroid, the Computer, completes the middle row at Cell 5.
-    const middleRow = seeded(
-      "medium",
-      "rocket",
-      ["rocket", null, "rocket", "asteroid", "asteroid", null, null, null, null],
-      "asteroid",
-    );
+    const middleRow = vsComputerWith("medium", "rocket", [0, 2, 8], [3, 4]);
 
     expect(computerMove(middleRow, UNREAD)).toBe(5);
   });
 
   it("takes a Winning line down a diagonal too", () => {
     // Asteroid holds Cells 0 and 4 and completes the main diagonal at Cell 8.
-    const diagonal = seeded(
-      "medium",
-      "rocket",
-      ["asteroid", "rocket", "rocket", null, "asteroid", null, null, null, null],
-      "asteroid",
-    );
+    const diagonal = vsComputerWith("medium", "rocket", [1, 3, 5], [0, 4]);
 
     expect(computerMove(diagonal, UNREAD)).toBe(8);
   });
 
   it("blocks the person's immediate Win without asking the source", () => {
     // Rocket holds Cells 6 and 7, so the Computer has to take Cell 8, not the first empty Cell.
-    const game = seeded(
-      "medium",
-      "rocket",
-      [null, null, null, null, "asteroid", null, "rocket", "rocket", null],
-      "asteroid",
-    );
+    const game = vsComputerWith("medium", "rocket", [5, 6, 7], [2, 4]);
 
     expect(computerMove(game, UNREAD)).toBe(8);
   });
 
   it("takes its own Win when the person has one open at the same time", () => {
     // Asteroid completes the middle row at Cell 5 while Rocket threatens Cell 2.
-    const game = seeded(
-      "medium",
-      "rocket",
-      ["rocket", "rocket", null, "asteroid", "asteroid", null, null, null, null],
-      "asteroid",
-    );
+    const game = vsComputerWith("medium", "rocket", [0, 1, 7], [3, 4]);
 
     expect(computerMove(game, UNREAD)).toBe(5);
   });
 
   it("plays anywhere it likes when neither a Win nor a loss is open", () => {
-    const game = seeded(
-      "medium",
-      "rocket",
-      [null, null, null, null, "rocket", null, null, null, null],
-      "asteroid",
-    );
+    // Asteroid holds Cell 0, Rocket Cells 4 and 8, and neither Side is a Mark from a Win.
+    const game = vsComputerWith("medium", "rocket", [4, 8], [0]);
 
-    expect(computerMove(game, fixed(0))).toBe(0);
-    expect(computerMove(game, fixed(0.99))).toBe(8);
+    expect(computerMove(game, fixed(0))).toBe(1);
+    expect(computerMove(game, fixed(0.99))).toBe(7);
 
     for (const value of RANDOM_VALUES) {
       const cellIndex = computerMove(game, fixed(value));
@@ -223,12 +176,8 @@ describe("computerMove at Medium", () => {
 
 describe("computerMove at Hard", () => {
   it("never consults the random source", () => {
-    const game = seeded(
-      "hard",
-      "rocket",
-      [null, null, null, null, "rocket", null, null, null, null],
-      "asteroid",
-    );
+    // Rocket opens the Round, so one Mark is all it takes to bring it to Asteroid.
+    const game = playFrom(vsComputer("hard", "rocket"), [4]);
 
     const cellIndex = computerMove(game, UNREAD);
 
@@ -248,14 +197,12 @@ describe("computerMove at every Difficulty", () => {
   });
 
   it("has no move once the Round is over", () => {
+    // Rocket fills the top row, which ends the Round before the Computer can answer.
+    const finished = playFrom(vsComputer("hard", "rocket"), [0, 3, 1, 4, 2]);
+    expect(finished.round.outcome.status).toBe("win");
+
     for (const difficulty of ["easy", "medium", "hard"] as const) {
-      const game = seeded(
-        difficulty,
-        "rocket",
-        ["rocket", "rocket", "rocket", "asteroid", "asteroid", null, null, null, null],
-        "asteroid",
-        { status: "win", side: "rocket", line: [0, 1, 2] },
-      );
+      const game = chooseDifficulty(finished, difficulty);
 
       expect(computerMove(game, fixed(0)), difficulty).toBeNull();
     }

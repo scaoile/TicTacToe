@@ -59,10 +59,12 @@ npm test
 ```
 
 The rules live in one pure, framework-independent engine in `lib/engine`, and that public
-interface is the only test seam. The tests drive it through its state transitions — turns,
-Wins and Draws, Starter alternation, abandoned Rounds, per-Mode Scoreboards and Starters,
-renaming, Computer play at each Difficulty, and the parsing of saved state — and assert on the
-resulting state. No browser is involved.
+interface is the only test seam: every test file sits in the engine's folder beside the code it
+covers, and reaches that code only through the barrel `lib/engine/index.ts`. The tests drive it
+through its state transitions — turns, Wins and Draws, Starter alternation, abandoned Rounds,
+per-Mode Scoreboards and Starters, renaming, Computer play at each Difficulty, the choice of
+result message, and the parsing and saving of stored state — and assert on the resulting state.
+No browser is involved.
 
 Styling, animation, layout, keyboard play and screen-reader announcements sit outside that seam
 and are checked by hand.
@@ -93,10 +95,10 @@ on.
 | Path | What it holds |
 | --- | --- |
 | `lib/engine/` | The game rules, pure and framework-independent. The only test seam. |
-| `lib/storage.ts` | Reading and writing the saved Game in local storage |
-| `lib/result-message.ts` | The mission-control lines and how one is chosen |
+| `lib/engine/result-message.ts` | The mission-control lines and how one is chosen |
+| `lib/engine/storage.ts` | The adapter that reads and writes the saved Game in local storage |
 | `app/page.tsx` | The page: the engine calls, and the wiring of the components |
 | `app/globals.css` | The palette, the HUD styling and every animation |
 | `components/` | The Board, the Marks, the selectors, the Scoreboard, the starfield |
-| `GLOSSARY.md` | The domain language: Side, Player, Cell, Round, Win, Draw, Mode and the rest |
+| `GLOSSARY.md` | The domain language: Side, Player, Cell, Round, Game, Win, Draw, Mode and the rest |
 | `docs/SPEC.md` | The problem, the solution and the user stories |

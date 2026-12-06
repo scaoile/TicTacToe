@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { newGame, placeMark } from "./index";
-import type { GameState } from "./types";
+import { createGame, newGame, placeMark, type Game } from "./index";
 
 /**
  * The eight Winning lines, written out here as the tests' own source of truth rather
@@ -21,9 +20,9 @@ const ALL_CELLS = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 
 const EMPTY_BOARD = [null, null, null, null, null, null, null, null, null];
 
-/** Plays the given Cells in order from a fresh Round, one Mark per turn. */
-function play(cellIndices: readonly number[]): GameState {
-  return cellIndices.reduce<GameState>((state, cellIndex) => placeMark(state, cellIndex), newGame());
+/** Plays the given Cells in order from a new Game, one Mark per turn. */
+function play(cellIndices: readonly number[]): Game {
+  return cellIndices.reduce<Game>((game, cellIndex) => placeMark(game, cellIndex), createGame());
 }
 
 function holdsWinningLine(cells: readonly number[]): boolean {
@@ -55,99 +54,103 @@ function asteroidCompletesLine(line: readonly [number, number, number]): number[
 
 describe("newGame", () => {
   it("starts a Round with an empty Board, in progress, with Rocket active", () => {
-    const state = newGame();
+    const round = newGame(createGame()).round;
 
-    expect(state.board).toEqual(EMPTY_BOARD);
-    expect(state.activeSide).toBe("rocket");
-    expect(state.outcome).toEqual({ status: "in-progress" });
+    expect(round.board).toEqual(EMPTY_BOARD);
+    expect(round.activeSide).toBe("rocket");
+    expect(round.outcome).toEqual({ status: "in-progress" });
   });
 
   it("clears the Board and starts a fresh Round after a completed Round", () => {
     const won = play(rocketCompletesLine([0, 1, 2]));
-    expect(won.outcome.status).toBe("win");
+    expect(won.round.outcome.status).toBe("win");
 
-    const restarted = newGame();
+    const restarted = newGame(won);
 
-    expect(restarted.board).toEqual(EMPTY_BOARD);
-    expect(restarted.activeSide).toBe("rocket");
-    expect(restarted.outcome).toEqual({ status: "in-progress" });
+    expect(restarted.round.board).toEqual(EMPTY_BOARD);
+    // The completed Round handed the first Mark to Asteroid, and the Scoreboard stands.
+    expect(restarted.round.activeSide).toBe("asteroid");
+    expect(restarted.round.outcome).toEqual({ status: "in-progress" });
+    expect(restarted.scoreboards).toEqual(won.scoreboards);
   });
 });
 
 describe("placeMark", () => {
   it("places the active Side's Mark and alternates the active Side", () => {
-    const afterRocket = placeMark(newGame(), 4);
-    expect(afterRocket.board[4]).toBe("rocket");
-    expect(afterRocket.activeSide).toBe("asteroid");
+    const afterRocket = placeMark(createGame(), 4);
+    expect(afterRocket.round.board[4]).toBe("rocket");
+    expect(afterRocket.round.activeSide).toBe("asteroid");
 
     const afterAsteroid = placeMark(afterRocket, 0);
-    expect(afterAsteroid.board[0]).toBe("asteroid");
-    expect(afterAsteroid.activeSide).toBe("rocket");
-    expect(afterAsteroid.outcome).toEqual({ status: "in-progress" });
+    expect(afterAsteroid.round.board[0]).toBe("asteroid");
+    expect(afterAsteroid.round.activeSide).toBe("rocket");
+    expect(afterAsteroid.round.outcome).toEqual({ status: "in-progress" });
   });
 
   describe.each(WINNING_LINES)("for the $name", ({ cells }) => {
     it("declares a Win for Rocket with that Winning line", () => {
-      const state = play(rocketCompletesLine(cells));
+      const round = play(rocketCompletesLine(cells)).round;
 
-      expect(state.outcome).toEqual({ status: "win", side: "rocket", line: cells });
-      expect(cells.map((cell) => state.board[cell])).toEqual(["rocket", "rocket", "rocket"]);
+      expect(round.outcome).toEqual({ status: "win", side: "rocket", line: cells });
+      expect(cells.map((cell) => round.board[cell])).toEqual(["rocket", "rocket", "rocket"]);
     });
 
     it("declares a Win for Asteroid with that Winning line", () => {
-      const state = play(asteroidCompletesLine(cells));
+      const round = play(asteroidCompletesLine(cells)).round;
 
-      expect(state.outcome).toEqual({ status: "win", side: "asteroid", line: cells });
-      expect(cells.map((cell) => state.board[cell])).toEqual(["asteroid", "asteroid", "asteroid"]);
+      expect(round.outcome).toEqual({ status: "win", side: "asteroid", line: cells });
+      expect(cells.map((cell) => round.board[cell])).toEqual(["asteroid", "asteroid", "asteroid"]);
     });
   });
 
   it("announces a Draw when all nine Cells are full and no Side has a Winning line", () => {
-    const state = play([0, 1, 2, 4, 3, 5, 7, 6, 8]);
+    const round = play([0, 1, 2, 4, 3, 5, 7, 6, 8]).round;
 
-    expect(state.board.every((cell) => cell !== null)).toBe(true);
-    expect(holdsWinningLine(ALL_CELLS.filter((cell) => state.board[cell] === "rocket"))).toBe(false);
-    expect(holdsWinningLine(ALL_CELLS.filter((cell) => state.board[cell] === "asteroid"))).toBe(
+    expect(round.board.every((cell) => cell !== null)).toBe(true);
+    expect(holdsWinningLine(ALL_CELLS.filter((cell) => round.board[cell] === "rocket"))).toBe(
       false,
     );
-    expect(state.outcome).toEqual({ status: "draw" });
+    expect(holdsWinningLine(ALL_CELLS.filter((cell) => round.board[cell] === "asteroid"))).toBe(
+      false,
+    );
+    expect(round.outcome).toEqual({ status: "draw" });
   });
 
   it("declares a Win, not a Draw, when the ninth Mark completes a Winning line", () => {
-    const state = play([5, 3, 8, 4, 0, 6, 1, 7, 2]);
+    const round = play([5, 3, 8, 4, 0, 6, 1, 7, 2]).round;
 
-    expect(state.board.every((cell) => cell !== null)).toBe(true);
-    expect(state.outcome).toEqual({ status: "win", side: "rocket", line: [0, 1, 2] });
+    expect(round.board.every((cell) => cell !== null)).toBe(true);
+    expect(round.outcome).toEqual({ status: "win", side: "rocket", line: [0, 1, 2] });
   });
 
-  it("rejects a Mark in an occupied Cell and leaves the state unchanged", () => {
+  it("rejects a Mark in an occupied Cell and leaves the Game unchanged", () => {
     const occupied = play([4]);
 
     const rejected = placeMark(occupied, 4);
 
     expect(rejected).toEqual(occupied);
-    expect(rejected.board[4]).toBe("rocket");
-    expect(rejected.activeSide).toBe("asteroid");
+    expect(rejected.round.board[4]).toBe("rocket");
+    expect(rejected.round.activeSide).toBe("asteroid");
   });
 
-  it("rejects a Mark in a Cell that does not exist and leaves the state unchanged", () => {
-    const start = newGame();
+  it("rejects a Mark in a Cell that does not exist and leaves the Game unchanged", () => {
+    const start = createGame();
 
     expect(placeMark(start, 9)).toEqual(start);
     expect(placeMark(start, -1)).toEqual(start);
   });
 
-  it("rejects any Mark after the Round ended in a Win and leaves the state unchanged", () => {
+  it("rejects any Mark after the Round ended in a Win and leaves the Game unchanged", () => {
     const won = play(rocketCompletesLine([0, 4, 8]));
-    const emptyCell = won.board.findIndex((cell) => cell === null);
+    const emptyCell = won.round.board.findIndex((cell) => cell === null);
 
     const rejected = placeMark(won, emptyCell);
 
     expect(rejected).toEqual(won);
-    expect(rejected.board[emptyCell]).toBeNull();
+    expect(rejected.round.board[emptyCell]).toBeNull();
   });
 
-  it("rejects any Mark after the Round ended in a Draw and leaves the state unchanged", () => {
+  it("rejects any Mark after the Round ended in a Draw and leaves the Game unchanged", () => {
     const drawn = play([0, 1, 2, 4, 3, 5, 7, 6, 8]);
 
     const rejected = placeMark(drawn, 4);

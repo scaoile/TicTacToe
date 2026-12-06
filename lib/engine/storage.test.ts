@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { createGame, placeMark, type Game } from "./engine";
-import { STORAGE_KEY, loadGame, saveGame, type StorageLike } from "./storage";
+import {
+  STORAGE_KEY,
+  createGame,
+  loadGame,
+  placeMark,
+  saveGame,
+  type Game,
+  type StorageLike,
+} from "./index";
 
 /** A stand-in for local storage, backed by a Map. */
 function fakeStorage(): StorageLike & { entries: Map<string, string> } {

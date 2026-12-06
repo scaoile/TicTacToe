@@ -1,4 +1,4 @@
-import type { Mode, Side } from "@/lib/engine";
+import { sideName, type Mode, type Side } from "@/lib/engine";
 
 type ModeSelectorProps = {
   /** The Mode being played. */
@@ -73,9 +73,4 @@ export function ModeSelector({
       )}
     </div>
   );
-}
-
-/** The name of a Side, as its Player sees it. */
-function sideName(side: Side): string {
-  return side === "rocket" ? "Rocket" : "Asteroid";
 }

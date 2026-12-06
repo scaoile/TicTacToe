@@ -9,25 +9,28 @@ import { ModeSelector } from "@/components/ModeSelector";
 import { ResultMessage } from "@/components/ResultMessage";
 import { Scoreboard } from "@/components/Scoreboard";
 import {
+  browserStorage,
   chooseDifficulty,
   chooseSide,
   computerMove,
   createGame,
   isComputerTurn,
+  loadGame,
   needsModeConfirmation,
+  needsSideConfirmation,
   newGame,
   otherSide,
   placeMark,
   renamePlayer,
   resetScores,
+  saveGame,
   switchMode,
   type Game,
-  type GameState,
   type Mode,
   type PlayerNames,
+  type Round,
   type Side,
 } from "@/lib/engine";
-import { browserStorage, loadGame, saveGame } from "@/lib/storage";
 
 /** How long the Computer appears to think before its Mark lands. */
 const COMPUTER_THINKING_MS = 500;
@@ -35,6 +38,10 @@ const COMPUTER_THINKING_MS = 500;
 /** What the person is asked before a Mode switch abandons the Round in progress. */
 const MODE_SWITCH_QUESTION =
   "Switching Mode starts a new Round. The Round in progress will be abandoned. Continue?";
+
+/** What the person is asked before choosing another Side abandons the Round in progress. */
+const SIDE_SWITCH_QUESTION =
+  "Switching Side starts a new Round. The Round in progress will be abandoned. Continue?";
 
 export default function Home() {
   const [game, setGame] = useState<Game>(createGame);
@@ -78,6 +85,12 @@ export default function Home() {
     setGame((current) => switchMode(current, mode));
   }
 
+  function handleChooseSide(side: Side) {
+    if (needsSideConfirmation(game, side) && !window.confirm(SIDE_SWITCH_QUESTION)) return;
+
+    setGame((current) => chooseSide(current, side));
+  }
+
   function handlePlaceMark(cellIndex: number) {
     // The Board is locked on the Computer's turn; this keeps a Mark from landing out of
     // turn even if the click reaches here anyway.
@@ -112,7 +125,7 @@ export default function Home() {
         playerSide={game.playerSide}
         computerSide={computerSide}
         onSwitchMode={handleSwitchMode}
-        onChooseSide={(side) => setGame((current) => chooseSide(current, side))}
+        onChooseSide={handleChooseSide}
       />
       {game.mode === "vs-computer" && (
         <DifficultySelector
@@ -159,7 +172,7 @@ function playComputerMove(game: Game): Game {
 }
 
 /** Whose turn it is, or how the Round ended, in the names the two Players go by. */
-function describeRound(round: GameState, playerNames: PlayerNames): string {
+function describeRound(round: Round, playerNames: PlayerNames): string {
   switch (round.outcome.status) {
     case "win":
       return `${playerNames[round.outcome.side]} wins`;

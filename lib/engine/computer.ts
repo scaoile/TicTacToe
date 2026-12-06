@@ -1,5 +1,5 @@
-import { otherSide, placeMark } from "./game";
-import { CELL_COUNT, type Board, type Game, type GameState, type Side } from "./types";
+import { otherSide, placeRoundMark } from "./game";
+import { CELL_COUNT, type Board, type Game, type Round, type Side } from "./types";
 
 /**
  * A source of randomness: a number in [0, 1), exactly as `Math.random` answers. It is handed
@@ -74,11 +74,11 @@ export function computerMove(game: Game, random: Random): number | null {
  * The Round is asked as if `side` were the one to move, because the Win the Computer blocks
  * is the one the person would complete on their own turn rather than on the Computer's.
  */
-function winningCell(round: GameState, side: Side): number | null {
-  const sideToMove: GameState = round.activeSide === side ? round : { ...round, activeSide: side };
+function winningCell(round: Round, side: Side): number | null {
+  const sideToMove: Round = round.activeSide === side ? round : { ...round, activeSide: side };
 
   const cell = emptyCells(round.board).find((cellIndex) => {
-    const outcome = placeMark(sideToMove, cellIndex).outcome;
+    const outcome = placeRoundMark(sideToMove, cellIndex).outcome;
     return outcome.status === "win" && outcome.side === side;
   });
 
@@ -100,12 +100,12 @@ function arbitraryCell(board: Board, random: Random): number {
 }
 
 /** The Cell perfect play chooses from the Round. */
-function perfectCell(round: GameState, computerSide: Side): number | null {
+function perfectCell(round: Round, computerSide: Side): number | null {
   let bestCell: number | null = null;
   let bestScore = -Infinity;
 
   for (const cellIndex of emptyCells(round.board)) {
-    const score = scoreRound(placeMark(round, cellIndex), computerSide, 1, false);
+    const score = scoreRound(placeRoundMark(round, cellIndex), computerSide, 1, false);
     if (score > bestScore) {
       bestScore = score;
       bestCell = cellIndex;
@@ -122,7 +122,7 @@ function perfectCell(round: GameState, computerSide: Side): number | null {
  * of the Computer's replies, or the worst of the person's, whichever Side moves next.
  */
 function scoreRound(
-  round: GameState,
+  round: Round,
   computerSide: Side,
   depth: number,
   computerToMove: boolean,
@@ -134,7 +134,7 @@ function scoreRound(
       return 0;
     default: {
       const scores = emptyCells(round.board).map((cellIndex) =>
-        scoreRound(placeMark(round, cellIndex), computerSide, depth + 1, !computerToMove),
+        scoreRound(placeRoundMark(round, cellIndex), computerSide, depth + 1, !computerToMove),
       );
 
       return computerToMove ? Math.max(...scores) : Math.min(...scores);

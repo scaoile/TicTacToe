@@ -32,6 +32,10 @@ _Avoid_: Square, tile, box
 One play-through from an empty Board until a Win or a Draw.
 _Avoid_: Game, match
 
+**Game**:
+Everything a person is playing: the Round in progress, each Mode's Scoreboard and Starter, the Mode, the Side the person plays, the Difficulty and the Player names. A Game outlives its Rounds — New Game starts a fresh Round in the same Game, and a Mode switch abandons the Round while keeping the Game.
+_Avoid_: Session, match, save
+
 **Starter**:
 The Side that places the first Mark in a Round. The Starter alternates after each completed Round.
 _Avoid_: First player

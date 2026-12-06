@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
-import type { PlayerNames } from "./engine";
 import {
   RESULT_MESSAGES,
+  otherSide,
   resultKind,
   resultLine,
   resultLineIndex,
   resultMessage,
+  type PlayerNames,
   type ResultKind,
   type SettledOutcome,
-} from "./result-message";
+} from "./index";
 
 /** The names a fresh Game gives the two Players. */
 const DEFAULT_NAMES: PlayerNames = { rocket: "Rocket", asteroid: "Asteroid" };
@@ -57,7 +58,7 @@ function fillIn(template: string, outcome: SettledOutcome, playerNames: PlayerNa
   if (outcome.status === "draw") return template;
 
   const winner = playerNames[outcome.side];
-  const other = playerNames[outcome.side === "rocket" ? "asteroid" : "rocket"];
+  const other = playerNames[otherSide(outcome.side)];
 
   return template
     .replace(/\{winner\}/g, () => winner)

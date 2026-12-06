@@ -15,11 +15,17 @@
   /* HUD glass, hairlines and ink. */
   --hud-ink: #e8f2ff;
   --hud-ink-dim: #a4b9d6;
-  /* Panel frames. Decorative: they sit inside no control and carry no meaning. */
+  /* A whisper, for decoration only: the Draw Board frame and the Scoreboard's side rules.
+     A lost signal should not wear a bright frame, so this stays faint on purpose. */
   --hud-line: rgb(150 200 255 / 0.22);
   /* The Cell grid: the only thing drawing the boundary of a tap target, so it is held at
      3:1 against the Cell fill (3.4:1 measured) where it was 1.3:1 at 0.12. */
   --hud-line-faint: rgb(150 200 255 / 0.5);
+  /* The frame around a panel: the Scoreboard, and the Mode, Difficulty and Player name
+     clusters. It is an edge a reader has to resolve, so it is held at 3:1 against the
+     panel fill it sits on (3.5:1 measured) where it was 1.6:1 at 0.22. Same hue, same
+     weight as the Cell grid: one drawn-edge strength across the HUD. */
+  --hud-frame: rgb(150 200 255 / 0.5);
 
   /* Accents. --accent is whatever Side is active; the two named ones never change. */
   --accent-rocket: #22d3ee;
@@ -576,7 +582,7 @@
     width: min(100% - 1.25rem, 22rem);
     margin: clamp(0.9rem, 3vw, 1.75rem) auto;
     padding: 0.95rem;
-    border: 1px solid var(--hud-line);
+    border: 1px solid var(--hud-frame);
     border-radius: 1rem;
     background: linear-gradient(160deg, rgb(12 18 38 / 0.78), rgb(5 8 20 / 0.84));
     box-shadow:
@@ -660,7 +666,7 @@
     width: min(100% - 1.25rem, 32rem);
     margin: clamp(0.75rem, 2.5vw, 1.25rem) auto 0;
     padding: 0.55rem 0.75rem;
-    border: 1px solid var(--hud-line);
+    border: 1px solid var(--hud-frame);
     border-radius: 0.7rem;
     background: linear-gradient(160deg, rgb(12 18 38 / 0.7), rgb(5 8 20 / 0.78));
   }
@@ -822,7 +828,7 @@
     width: min(100% - 1.25rem, 32rem);
     margin: clamp(0.75rem, 2.5vw, 1.25rem) auto 0;
     padding: 0.55rem 0.75rem;
-    border: 1px solid var(--hud-line);
+    border: 1px solid var(--hud-frame);
     border-radius: 0.7rem;
     background: linear-gradient(160deg, rgb(12 18 38 / 0.7), rgb(5 8 20 / 0.78));
     font-family: var(--font-display);

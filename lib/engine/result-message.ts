@@ -1,4 +1,5 @@
-import { otherSide, type Outcome, type PlayerNames } from "./engine";
+import { otherSide } from "./game";
+import type { Outcome, PlayerNames, Side } from "./types";
 
 /**
  * A source of randomness: a function returning a number in [0, 1), the shape of
@@ -10,8 +11,8 @@ export type RandomSource = () => number;
 /** The outcomes of a settled Round: the three that have a result message of their own. */
 export type SettledOutcome = Exclude<Outcome, { status: "in-progress" }>;
 
-/** The three kinds of result a settled Round can have. */
-export type ResultKind = "rocket-win" | "asteroid-win" | "draw";
+/** The three kinds of result a settled Round can have: a Win for either Side, or a Draw. */
+export type ResultKind = `${Side}-win` | "draw";
 
 /**
  * The result messages of each kind, in the dry, playful voice of mission control, written as
@@ -58,8 +59,7 @@ const PLACEHOLDER = /\{winner\}|\{other\}/g;
 
 /** The kind of result a settled Round's outcome is. */
 export function resultKind(outcome: SettledOutcome): ResultKind {
-  if (outcome.status === "draw") return "draw";
-  return outcome.side === "rocket" ? "rocket-win" : "asteroid-win";
+  return outcome.status === "draw" ? "draw" : `${outcome.side}-win`;
 }
 
 /**

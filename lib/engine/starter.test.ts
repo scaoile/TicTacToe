@@ -6,6 +6,7 @@ import {
   parseGame,
   placeMark,
   serializeGame,
+  switchMode,
   type Game,
   type Starters,
 } from "./index";
@@ -30,11 +31,15 @@ function play(cellIndices: readonly number[]): Game {
 }
 
 /**
- * A Game seeded through its stored form, which is the only way to move a Mode's Starter
- * until ticket 06's Mode switch exists.
+ * A Game with each Mode's Starter handed to Asteroid, reached the only way a person can reach
+ * it: by winning a Round in each Mode. Switching back to Two Player abandons the second Win and
+ * opens a fresh Round there, so the Game is left in the Mode the person last chose.
  */
-function seeded(starters: Starters): Game {
-  return parseGame({ starters });
+function startedByAsteroid(): Game {
+  const twoPlayer = play(ROCKET_WIN);
+  const computer = playFrom(switchMode(twoPlayer, "vs-computer"), ROCKET_WIN);
+
+  return switchMode(computer, "two-player");
 }
 
 describe("the first Round", () => {
@@ -132,19 +137,21 @@ describe("an Abandoned Round", () => {
 
 describe("each Mode's Starter", () => {
   it("flips only the Mode the Round was played in", () => {
-    const game = seeded({ "two-player": "asteroid", "vs-computer": "asteroid" });
+    const game = startedByAsteroid();
 
     const drawn = playFrom(game, DRAW);
 
     expect(drawn.round.outcome).toEqual({ status: "draw" });
     expect(drawn.starters["two-player"]).toBe("rocket");
     expect(drawn.starters["vs-computer"]).toBe("asteroid");
-    expect(drawn.scoreboards["two-player"]).toEqual({ rocket: 0, asteroid: 0, draws: 1 });
-    expect(drawn.scoreboards["vs-computer"]).toEqual({ rocket: 0, asteroid: 0, draws: 0 });
+    // The Draw went onto the played Mode's Scoreboard, and only there.
+    expect(drawn.scoreboards["two-player"].draws).toBe(1);
+    expect(drawn.scoreboards["vs-computer"].draws).toBe(0);
   });
 
   it("opens a New Game with the played Mode's Starter and disturbs no other", () => {
-    const game = seeded({ "two-player": "asteroid", "vs-computer": "rocket" });
+    // A Rocket Win in Two Player Mode hands that Mode's opening Mark to Asteroid.
+    const game = play(ROCKET_WIN);
 
     const restarted = newGame(game);
 
@@ -155,11 +162,12 @@ describe("each Mode's Starter", () => {
 
 describe("serializeGame and parseGame", () => {
   it("round-trips both Modes' Starters", () => {
-    const game = playFrom(seeded({ "two-player": "rocket", "vs-computer": "asteroid" }), DRAW);
+    // A Draw in vs Computer Mode flips that Mode's Starter and leaves the other one alone.
+    const game = playFrom(switchMode(createGame(), "vs-computer"), DRAW);
 
     expect(parseGame(serializeGame(game))).toEqual(game);
     expect(parseGame(serializeGame(game)).starters).toEqual({
-      "two-player": "asteroid",
+      "two-player": "rocket",
       "vs-computer": "asteroid",
     });
   });

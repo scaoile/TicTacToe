@@ -1,12 +1,12 @@
 import { useState } from "react";
-import type { PlayerNames } from "@/lib/engine";
 import {
   resultKind,
   resultLine,
   resultLineIndex,
+  type PlayerNames,
   type RandomSource,
   type SettledOutcome,
-} from "@/lib/result-message";
+} from "@/lib/engine";
 
 type ResultMessageProps = {
   /** The outcome that ended the Round: a Win for either Side, or a Draw. */

@@ -20,7 +20,7 @@ export type Outcome =
   | { readonly status: "draw" };
 
 /** The state of one Round: the nine Cells, its Starter, the active Side and the outcome. */
-export interface GameState {
+export interface Round {
   /** The nine Cells, each empty or holding exactly one Mark. */
   readonly board: Board;
   /**
@@ -90,9 +90,12 @@ export const MAX_PLAYER_NAME_LENGTH = 20;
  * A Game: the Round being played, wrapped around the Mode it is played in, the Side the
  * person plays there, how strongly the Computer plays, the names of the two Players, the
  * Scoreboards it tallies into and the Starter of each Mode.
+ *
+ * A Game outlives its Rounds: the Round is the play-through, and everything around it is what
+ * the person keeps across play-throughs.
  */
 export interface Game {
-  readonly round: GameState;
+  readonly round: Round;
   /** Whether this Game's Rounds are played between two people or against the Computer. */
   readonly mode: Mode;
   /**

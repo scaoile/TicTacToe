@@ -1,5 +1,5 @@
 import { useId, useState, type ChangeEvent, type KeyboardEvent } from "react";
-import { MAX_PLAYER_NAME_LENGTH, type Side } from "@/lib/engine";
+import { MAX_PLAYER_NAME_LENGTH, sideName, type Side } from "@/lib/engine";
 
 type EditableNameProps = {
   /** The Side whose Player is being named. It picks the label and the accent. */
@@ -23,7 +23,7 @@ export function EditableName({ side, name, onRename }: EditableNameProps) {
   // The name being typed, or null while the field is showing the name the Game holds.
   const [draft, setDraft] = useState<string | null>(null);
   const id = useId();
-  const label = `${sideLabel(side)} name`;
+  const label = `${sideName(side)} name`;
 
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
     setDraft(event.target.value);
@@ -72,9 +72,4 @@ export function EditableName({ side, name, onRename }: EditableNameProps) {
       />
     </div>
   );
-}
-
-/** The name of a Side, which is what its Player is called until they change it. */
-function sideLabel(side: Side): string {
-  return side === "rocket" ? "Rocket" : "Asteroid";
 }

@@ -4,7 +4,7 @@
 
 **Blocked by:** 05, 07, 08, 09, 10
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
 - [x] A README explains what the game is, how to run it locally and how to deploy it to Vercel
 - [x] A clean install and a production build both succeed

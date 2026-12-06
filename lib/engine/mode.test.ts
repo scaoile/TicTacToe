@@ -3,12 +3,14 @@ import {
   chooseSide,
   createGame,
   needsModeConfirmation,
+  needsSideConfirmation,
   newGame,
   parseGame,
   placeMark,
   serializeGame,
   switchMode,
   type Game,
+  type Side,
 } from "./index";
 
 const CLEAN_SCORES = { rocket: 0, asteroid: 0, draws: 0 };
@@ -39,6 +41,24 @@ function play(cellIndices: readonly number[]): Game {
 /** A Game in the given Mode, from a fresh Round. */
 function inMode(mode: "two-player" | "vs-computer"): Game {
   return switchMode(createGame(), mode);
+}
+
+/**
+ * A Game in vs Computer Mode in which Rocket, the person's Side, is one Mark from losing the
+ * top row: Asteroid holds the first two Cells, so the Round is worth keeping.
+ */
+function losingRoundInComputerMode(): Game {
+  return playFrom(inMode("vs-computer"), [3, 0, 4, 1]);
+}
+
+/**
+ * Chooses the Side as the interface does: it asks first when there is a Round to lose, and only
+ * chooses once the person agrees. `agrees` is the person's answer to the question.
+ */
+function chooseSideAfterAsking(game: Game, side: Side, agrees: boolean): Game {
+  if (needsSideConfirmation(game, side) && !agrees) return game;
+
+  return chooseSide(game, side);
 }
 
 describe("a new Game", () => {
@@ -153,6 +173,61 @@ describe("needsModeConfirmation", () => {
   });
 });
 
+describe("needsSideConfirmation", () => {
+  it("is false for an empty Board", () => {
+    const game = inMode("vs-computer");
+
+    expect(needsSideConfirmation(game, "asteroid")).toBe(false);
+    expect(needsSideConfirmation(game, "rocket")).toBe(false);
+  });
+
+  it("is true once a Mark is on the Board and the switch is to another Side", () => {
+    const game = playFrom(inMode("vs-computer"), [4]);
+
+    expect(needsSideConfirmation(game, "asteroid")).toBe(true);
+    expect(needsSideConfirmation(game, "rocket")).toBe(false);
+  });
+
+  it("is false for the Side already being played, Marks or not", () => {
+    const game = losingRoundInComputerMode();
+
+    expect(needsSideConfirmation(game, "rocket")).toBe(false);
+
+    // The person plays Asteroid here, so asking for Asteroid again asks nothing of them.
+    const asAsteroid = playFrom(chooseSide(inMode("vs-computer"), "asteroid"), [4]);
+
+    expect(needsSideConfirmation(asAsteroid, "asteroid")).toBe(false);
+  });
+
+  it("is false in Two Player Mode, Marks or not", () => {
+    expect(needsSideConfirmation(createGame(), "asteroid")).toBe(false);
+    expect(needsSideConfirmation(play([0, 3, 1]), "asteroid")).toBe(false);
+  });
+
+  it("is false once the Round is over and the Board is empty again", () => {
+    const restarted = newGame(playFrom(inMode("vs-computer"), DRAW));
+
+    expect(needsSideConfirmation(restarted, "asteroid")).toBe(false);
+  });
+
+  it("changes nothing when the person declines the switch", () => {
+    const game = losingRoundInComputerMode();
+
+    const declined = chooseSideAfterAsking(game, "asteroid", false);
+
+    // Declining means `chooseSide` is never called: Board, active Side, Scoreboard and Starter
+    // are all left exactly as they were.
+    expect(declined).toBe(game);
+  });
+
+  it("asks beside the Mode question, which keeps asking as it does today", () => {
+    const game = playFrom(inMode("vs-computer"), [4]);
+
+    expect(needsSideConfirmation(game, "asteroid")).toBe(true);
+    expect(needsModeConfirmation(game, "two-player")).toBe(true);
+  });
+});
+
 describe("chooseSide", () => {
   it("sets the Side the person plays without touching a Scoreboard or a Starter", () => {
     const game = playFrom(inMode("vs-computer"), ROCKET_WIN);
@@ -163,6 +238,21 @@ describe("chooseSide", () => {
     expect(chosen.scoreboards).toEqual(game.scoreboards);
     expect(chosen.starters).toEqual(game.starters);
     expect(chosen.round.board).toEqual(EMPTY_BOARD);
+  });
+
+  it("abandons the Round for nothing once the person confirms the switch", () => {
+    const losing = losingRoundInComputerMode();
+    expect(losing.round.board.slice(0, 2)).toEqual(["asteroid", "asteroid"]);
+
+    const switched = chooseSideAfterAsking(losing, "asteroid", true);
+
+    expect(switched.playerSide).toBe("asteroid");
+    expect(switched.round.board).toEqual(EMPTY_BOARD);
+    expect(switched.round.outcome).toEqual({ status: "in-progress" });
+    // The Round the person walked away from tallied nothing and moved no Starter.
+    expect(switched.scoreboards).toEqual(losing.scoreboards);
+    expect(switched.starters).toEqual(losing.starters);
+    expect(switched.round.starter).toBe("rocket");
   });
 
   it("leaves the Game alone when the person's Side is the one already chosen", () => {
