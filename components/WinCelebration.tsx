@@ -1,16 +1,10 @@
-import { BOARD_SIZE, type Side, type WinningLine } from "@/lib/engine";
+import { winningLineGeometry, type Side, type WinningLine } from "@/lib/engine";
 
 /** The props of the celebration of a Win: its Winning line and the Side that holds it. */
 type WinCelebrationProps = {
   line: WinningLine;
   side: Side;
 };
-
-/**
- * Where the centre of each Cell column or row falls in the celebration layer's 0–100 square:
- * three Cells and two gaps fill it, so the outer centres sit about a sixth of the way in.
- */
-const CELL_CENTRES = [16, 50, 84] as const;
 
 /**
  * The thrust particles of a Rocket Win, spread along the Winning line as a fraction of the
@@ -31,21 +25,15 @@ const DEBRIS_PARTICLES = [
 ] as const;
 
 /**
- * The celebration of a Win, drawn over the Cells of the Winning line: a laser with the
- * thrust it throws off for Rocket, a shockwave with flying debris for Asteroid. The molten
- * glow of the line itself belongs to app/globals.css, which keys it off the Board's
- * `data-active-side`.
+ * The celebration of a Win, drawn over the Cells of the Winning line: a laser with the thrust it
+ * throws off for Rocket, a shockwave with flying debris for Asteroid. The molten glow of the line
+ * itself belongs to app/globals.css, which keys it off the Board's `data-active-side`.
  *
  * The layer is decorative: `aria-hidden`, and taking no pointer events, so it never stands
  * between a Player and the next New Game.
  */
 export function WinCelebration({ line, side }: WinCelebrationProps) {
-  const start = cellCentre(line[0]);
-  const end = cellCentre(line[2]);
-  // The eight Winning lines all run from their first Cell to their third, so those two
-  // centres give the angle and length of the beam.
-  const angle = (Math.atan2(end.y - start.y, end.x - start.x) * 180) / Math.PI;
-  const span = Math.hypot(end.x - start.x, end.y - start.y);
+  const { midpoint, angle, span } = winningLineGeometry(line);
   // The beam overshoots the two outer Cells, so the line looks struck clean through.
   const length = span + 12;
 
@@ -56,22 +44,24 @@ export function WinCelebration({ line, side }: WinCelebrationProps) {
       aria-hidden="true"
       focusable="false"
     >
-      {/* Everything is laid out flat and then turned onto the Winning line. */}
-      <g transform={`rotate(${angle} 50 50)`}>
+      {/* Laid out flat along its own axis, then moved onto the middle of the Winning line and
+          turned onto it. Drawing it from the middle of the Board instead would put the beam
+          through the middle row or column whichever line won. */}
+      <g transform={`translate(${midpoint.x} ${midpoint.y}) rotate(${angle})`}>
         {side === "rocket" ? (
           <>
             <rect
               className="laser__halo"
-              x={50 - length / 2}
-              y={47.6}
+              x={-length / 2}
+              y={-2.4}
               width={length}
               height={4.8}
               rx={2.4}
             />
             <rect
               className="laser__beam"
-              x={50 - length / 2}
-              y={49}
+              x={-length / 2}
+              y={-1}
               width={length}
               height={2}
               rx={1}
@@ -81,8 +71,8 @@ export function WinCelebration({ line, side }: WinCelebrationProps) {
                 <circle
                   key={along}
                   className="laser__particle"
-                  cx={50 + along * span * 0.5}
-                  cy={50}
+                  cx={along * span * 0.5}
+                  cy={0}
                   r={1.2}
                   // Each puff leaves a beat after the one before it.
                   style={{ animationDelay: `${index * 70}ms` }}
@@ -92,14 +82,14 @@ export function WinCelebration({ line, side }: WinCelebrationProps) {
           </>
         ) : (
           <>
-            <ellipse className="asteroid__shockwave" cx={50} cy={50} rx={length / 2} ry={5} />
+            <ellipse className="asteroid__shockwave" cx={0} cy={0} rx={length / 2} ry={5} />
             <g className="asteroid__burst">
               {DEBRIS_PARTICLES.map(({ along, size }, index) => (
                 <rect
                   key={along}
                   className="asteroid__debris"
-                  x={50 + along * span * 0.5 - size / 2}
-                  y={50 - size / 2}
+                  x={along * span * 0.5 - size / 2}
+                  y={-size / 2}
                   width={size}
                   height={size}
                   rx={size * 0.28}
@@ -112,12 +102,4 @@ export function WinCelebration({ line, side }: WinCelebrationProps) {
       </g>
     </svg>
   );
-}
-
-/** Where the centre of a Cell falls in the celebration layer's 0–100 square. */
-function cellCentre(cellIndex: number): { x: number; y: number } {
-  return {
-    x: CELL_CENTRES[cellIndex % BOARD_SIZE],
-    y: CELL_CENTRES[Math.floor(cellIndex / BOARD_SIZE)],
-  };
 }

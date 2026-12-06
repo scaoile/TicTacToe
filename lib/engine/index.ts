@@ -24,6 +24,12 @@ export {
 } from "./result-message";
 export { STORAGE_KEY, browserStorage, loadGame, saveGame, type StorageLike } from "./storage";
 export {
+  cellCentre,
+  winningLineGeometry,
+  type Point,
+  type WinningLineGeometry,
+} from "./winning-line";
+export {
   BOARD_SIZE,
   CELL_COUNT,
   DEFAULT_DIFFICULTY,

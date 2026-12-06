@@ -99,8 +99,10 @@
   }
 
   h1 {
-    font-size: clamp(1.6rem, 8vw, 3rem);
+    /* One line at every width: the title is a sign over the console, not a paragraph. */
+    font-size: clamp(1.15rem, 5.2vw, 2.4rem);
     line-height: 1.05;
+    letter-spacing: 0.05em;
     text-shadow:
       0 0 1.4rem var(--accent-glow),
       0 0 3rem rgb(4 6 15 / 0.85);
@@ -199,11 +201,35 @@
   }
 
   /* -------------------------------------------------------------------------
-     The page. Mobile first: everything is a single readable column until there
-     is room for more.
+     The page. Mobile first: one console, as tall as the viewport, and every band
+     inside it sharing a single left and right edge.
+
+     Two tokens carry the whole frame. --console-width is the width every band is
+     held to, so no band can drift off the edge another one sets. --stack is the
+     single step between bands, so the rhythm is one number rather than a clamp
+     repeated in a dozen rules.
   ------------------------------------------------------------------------- */
   main {
-    padding-block: clamp(1rem, 4vw, 2.5rem);
+    --console-width: 34rem;
+    --console-gutter: 0.6rem;
+    /* The step between bands, and the only place the page spends spare height: on a tall screen
+       the bands spread out rather than leaving the Board floating between two voids. */
+    --stack: clamp(0.3rem, 2.4vh, 1.1rem);
+
+    display: flex;
+    flex-direction: column;
+    inline-size: 100%;
+    max-inline-size: var(--console-width);
+    /* dvh is the height the phone actually has once its toolbars are in place; vh is the
+       fallback for a browser that does not know it. */
+    block-size: 100vh;
+    block-size: 100dvh;
+    margin-inline: auto;
+    padding: var(--console-gutter);
+    /* Reached only by a viewport too short to hold the chrome and the Board together: it
+       scrolls rather than clipping a control off the bottom. */
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   main > h1,
@@ -212,14 +238,30 @@
   }
 
   main > p {
-    margin-block-start: 0.5rem;
+    margin-block-start: var(--stack);
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: 0.72rem;
     font-weight: 600;
-    letter-spacing: 0.2em;
+    letter-spacing: 0.18em;
     text-transform: uppercase;
     color: var(--accent);
     text-shadow: 0 0 1rem var(--accent-glow);
+  }
+
+  /* The Board's slot. It takes whatever height the bands above and below leave, and it is a
+     size container so the Board inside it can be fitted to the smaller of the two dimensions
+     it has to work with — the height left over, or the console's width. That is what keeps the
+     whole game on one screen instead of pushing the Scoreboard past the bottom of it. */
+  .stage {
+    container-type: size;
+    display: grid;
+    place-items: center;
+    flex: 1 1 0;
+    /* The floor is the smallest Board worth playing on: three Cells over the 44px touch target
+       and the gaps between them. A screen too short for the chrome and this much Board scrolls
+       instead, rather than overlapping one band with another. */
+    min-block-size: 11rem;
+    margin-block-start: var(--stack);
   }
 
   /* -------------------------------------------------------------------------
@@ -230,8 +272,12 @@
     --accent: var(--accent-rocket);
     position: relative;
     isolation: isolate;
-    width: min(100% - 1.25rem, 32rem);
-    margin: clamp(0.9rem, 3vw, 1.75rem) auto;
+    /* Fitted to the smallest thing the slot has to offer, so a short screen shrinks the Board
+       rather than pushing a band off the bottom. The first line is what a browser without
+       container units falls back to; it keeps the Board on the page, and the page scrolls. */
+    inline-size: min(100% - 1.25rem, 34rem);
+    inline-size: min(100cqmin, 34rem);
+    margin: 0;
     padding: clamp(0.45rem, 2.2vw, 0.85rem);
     border: 1px solid var(--accent-line);
     border-radius: 1.15rem;
@@ -328,9 +374,10 @@
     display: grid;
     place-items: center;
     aspect-ratio: 1 / 1;
-    /* Well over the 44px minimum touch target, even on the narrowest phone. */
-    min-height: 3.25rem;
-    min-width: 3.25rem;
+    /* The smallest a Cell ever gets, on a screen too short for a bigger Board: the 44px touch
+       target, and no more, so the floor of the Board's slot and the floor of a Cell agree. */
+    min-height: 2.75rem;
+    min-width: 2.75rem;
     padding: clamp(0.5rem, 2.4vw, 0.85rem);
     color: var(--accent);
     cursor: crosshair;
@@ -575,13 +622,18 @@
      names are styled here, and each Side keeps its own accent.
   ------------------------------------------------------------------------- */
   .scoreboard {
+    /* Four cells in two even columns: a Side and its tally across the top, the Draws and the
+       control that clears them across the bottom. The panel was the tallest thing on a phone,
+       and this takes a whole row of it back. */
     display: grid;
-    gap: 0.55rem;
-    width: min(100% - 1.25rem, 22rem);
-    margin: clamp(0.9rem, 3vw, 1.75rem) auto;
-    padding: 0.95rem;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 0.35rem 0.5rem;
+    inline-size: 100%;
+    margin: var(--stack) 0 0;
+    padding: 0.6rem;
     border: 1px solid var(--hud-frame);
-    border-radius: 1rem;
+    border-radius: 0.85rem;
     background: linear-gradient(160deg, rgb(12 18 38 / 0.78), rgb(5 8 20 / 0.84));
     box-shadow:
       inset 0 0 0 1px rgb(255 255 255 / 0.03),
@@ -593,10 +645,18 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.45rem 0.7rem;
-    border-radius: 0.45rem;
+    gap: 0.5rem;
+    padding: 0.3rem 0.5rem;
+    border-radius: 0.4rem;
     border-left: 2px solid var(--hud-line);
+  }
+
+  .scoreboard__side:nth-of-type(1) {
+    grid-column: 1;
+  }
+
+  .scoreboard__side:nth-of-type(2) {
+    grid-column: 2;
   }
 
   .scoreboard__side[data-side="rocket"] {
@@ -617,15 +677,15 @@
   }
 
   .scoreboard__name {
-    font-size: 0.78rem;
+    font-size: 0.7rem;
     font-weight: 600;
-    letter-spacing: 0.16em;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--hud-ink);
   }
 
   .scoreboard__score {
-    font-size: 1.7rem;
+    font-size: 1.35rem;
     font-weight: 800;
     line-height: 1;
     font-variant-numeric: tabular-nums;
@@ -634,19 +694,20 @@
   }
 
   .scoreboard__draws {
+    grid-column: 1;
     display: flex;
     align-items: baseline;
     justify-content: space-between;
     margin: 0;
-    padding-inline: 0.7rem;
-    font-size: 0.72rem;
-    letter-spacing: 0.18em;
+    padding-inline: 0.5rem;
+    font-size: 0.65rem;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
     color: var(--hud-ink-dim);
   }
 
   .scoreboard__draws span {
-    font-size: 1.1rem;
+    font-size: 0.95rem;
     color: var(--hud-ink);
     font-variant-numeric: tabular-nums;
   }
@@ -660,22 +721,22 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 0.5rem 1.25rem;
-    width: min(100% - 1.25rem, 32rem);
-    margin: clamp(0.75rem, 2.5vw, 1.25rem) auto 0;
-    padding: 0.55rem 0.75rem;
+    gap: 0.4rem 0.7rem;
+    inline-size: 100%;
+    margin: var(--stack) 0 0;
+    padding: 0.35rem 0.6rem;
     border: 1px solid var(--hud-frame);
     border-radius: 0.7rem;
     background: linear-gradient(160deg, rgb(12 18 38 / 0.7), rgb(5 8 20 / 0.78));
   }
 
-  /* One field: the Side it names beside the name itself. On a phone the two
-     fields stack rather than squeezing both names onto one line. */
+  /* One field: the Side it names beside the name itself. Two fields fit side by side even on
+     the narrowest phone, so the panel stays a single row. */
   .editable-name {
     display: flex;
     align-items: center;
-    gap: 0.45rem;
-    flex: 1 1 10rem;
+    gap: 0.4rem;
+    flex: 1 1 8rem;
     min-width: 0;
   }
 
@@ -689,9 +750,9 @@
 
   .editable-name__label {
     font-family: var(--font-display);
-    font-size: 0.6rem;
+    font-size: 0.56rem;
     font-weight: 700;
-    letter-spacing: 0.2em;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
     white-space: nowrap;
     color: color-mix(in oklab, var(--side-accent) 72%, var(--hud-ink));
@@ -701,11 +762,11 @@
     flex: 1 1 auto;
     /* A long name shrinks the field rather than pushing the label off the panel. */
     min-width: 0;
-    padding: 0.28rem 0.5rem;
+    padding: 0.2rem 0.45rem;
     font-family: var(--font-display);
-    font-size: 0.8rem;
+    font-size: 0.76rem;
     font-weight: 600;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
     color: var(--hud-ink);
     /* A field is a control, so its boundary is held at 3:1 like a Cell's. */
     border: 1px solid var(--hud-frame);
@@ -743,11 +804,11 @@
     align-items: baseline;
     justify-content: center;
     gap: 0.15rem 0.6rem;
-    width: min(100% - 1.25rem, 32rem);
-    margin: clamp(0.9rem, 3vw, 1.5rem) auto 0;
-    padding: 0.6rem 0.85rem;
+    width: 100%;
+    margin: var(--stack) 0 0;
+    padding: 0.4rem 0.7rem;
     font-family: var(--font-body);
-    font-size: clamp(0.95rem, 3.6vw, 1.1rem);
+    font-size: clamp(0.85rem, 3.2vw, 1rem);
     font-weight: 600;
     line-height: 1.35;
     letter-spacing: 0.01em;
@@ -783,9 +844,9 @@
     align-items: center;
     gap: 0.4rem;
     font-family: var(--font-display);
-    font-size: 0.64rem;
+    font-size: 0.58rem;
     font-weight: 700;
-    letter-spacing: 0.22em;
+    letter-spacing: 0.2em;
     text-transform: uppercase;
     white-space: nowrap;
     color: var(--result-accent);
@@ -822,10 +883,10 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 0.5rem 1rem;
-    width: min(100% - 1.25rem, 32rem);
-    margin: clamp(0.75rem, 2.5vw, 1.25rem) auto 0;
-    padding: 0.55rem 0.75rem;
+    gap: 0.3rem 0.7rem;
+    inline-size: 100%;
+    margin: var(--stack) 0 0;
+    padding: 0.3rem 0.6rem;
     border: 1px solid var(--hud-frame);
     border-radius: 0.7rem;
     background: linear-gradient(160deg, rgb(12 18 38 / 0.7), rgb(5 8 20 / 0.78));
@@ -837,7 +898,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.4rem 0.7rem;
+    gap: 0.3rem 0.45rem;
     min-inline-size: 0;
     margin: 0;
     padding: 0;
@@ -847,9 +908,9 @@
   .mode-selector__legend,
   .difficulty-selector__legend {
     padding: 0;
-    font-size: 0.62rem;
+    font-size: 0.56rem;
     font-weight: 700;
-    letter-spacing: 0.22em;
+    letter-spacing: 0.18em;
     text-transform: uppercase;
     color: var(--hud-ink-dim);
   }
@@ -858,14 +919,14 @@
   .difficulty-selector__option {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
-    padding: 0.3rem 0.6rem 0.3rem 0.45rem;
+    gap: 0.3rem;
+    padding: 0.2rem 0.45rem 0.2rem 0.32rem;
     /* A pill is a control, so its boundary is held at 3:1 like a Cell's. */
     border: 1px solid var(--hud-frame);
     border-radius: 999px;
-    font-size: 0.66rem;
+    font-size: 0.6rem;
     font-weight: 600;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--hud-ink-dim);
     cursor: pointer;
@@ -887,8 +948,8 @@
 
   .mode-selector__option input,
   .difficulty-selector__option input {
-    width: 0.85rem;
-    height: 0.85rem;
+    width: 0.78rem;
+    height: 0.78rem;
     margin: 0;
     accent-color: var(--accent);
   }
@@ -898,7 +959,7 @@
     flex-basis: 100%;
     margin: 0;
     font-family: var(--font-body);
-    font-size: 0.8rem;
+    font-size: 0.72rem;
     letter-spacing: 0.02em;
     text-transform: none;
     color: var(--hud-ink-dim);
@@ -926,8 +987,8 @@
   ------------------------------------------------------------------------- */
   button:not(.cell) {
     cursor: pointer;
-    padding: 0.7rem 1.15rem;
-    font-size: 0.8rem;
+    padding: 0.5rem 0.95rem;
+    font-size: 0.72rem;
     font-weight: 700;
     color: var(--accent);
     border: 1px solid var(--accent-line);
@@ -962,8 +1023,9 @@
   }
 
   /* A page-level control, such as New Game, sits centred under its panel. */
-  main > button:not(.cell) {
+  .rail > button:not(.cell) {
     display: block;
+    margin-block-start: var(--stack);
     margin-inline: auto;
   }
 
@@ -978,9 +1040,32 @@
 
   /* Scoped to the panel so it outranks the generic control styling above. */
   .scoreboard .scoreboard__reset {
-    padding: 0.5rem 0.75rem;
-    font-size: 0.68rem;
-    letter-spacing: 0.16em;
+    grid-column: 2;
+    justify-self: end;
+    padding: 0.32rem 0.6rem;
+    font-size: 0.62rem;
+    letter-spacing: 0.12em;
+  }
+
+  /* A phone too short to hold the chrome and a playable Board together: the bands close up and
+     the console gives back its own padding, rather than the game scrolling. Nothing is dropped
+     — only the space between things. */
+  @media (max-height: 43rem) {
+    main {
+      --console-gutter: 0.4rem;
+      --stack: 0.3rem;
+    }
+
+    .stage {
+      margin-block-start: 0.2rem;
+    }
+
+    /* The explaining line under a choice, kept — only set at a size that lets it hold one
+       line instead of two. */
+    .mode-selector__hint,
+    .difficulty-selector__hint {
+      font-size: 0.64rem;
+    }
   }
 
   /* Wider screens: room for the Board and the Scoreboard to sit well together. */
@@ -992,54 +1077,56 @@
       width: min(46vw, 38rem);
       opacity: 0.5;
     }
-
-    .board {
-      width: min(100% - 1.25rem, 34rem);
-    }
   }
 
-  /* A desktop layout for the page the Board and the Scoreboard are placed in: the title
-     and the status line across the top, the two panels side by side beneath them, and
-     New Game under the pair. It is keyed on the panels themselves, so it only applies
-     when both are there, and a page that lays itself out differently overrides it. */
+  /* A desktop console: the Board on the left taking the height it is given, and every other
+     band in a rail beside it. The rail is one column at the console's width, so the page costs
+     no more height than its taller column and the whole game stays on one screen.
+
+     The rail is the only thing in the last row besides the Board, so the Board's row is the
+     leftover: it cannot be stretched by a panel that happens to hold more text than another. */
   @media (min-width: 64rem) {
-    main:has(> .board):has(> .scoreboard) {
+    main {
+      --console-width: 78rem;
+
       display: grid;
-      grid-template-columns: minmax(0, 34rem) minmax(0, 22rem);
+      /* A column for the Board no wider than the Board itself, and one for the rail beside it:
+         the pair is what gets centred, so neither floats in a wide empty column. */
+      grid-template-columns: minmax(0, 34rem) minmax(16rem, 19rem);
+      grid-template-rows: auto auto minmax(0, 1fr);
       justify-content: center;
-      align-items: start;
-      column-gap: clamp(1.5rem, 3vw, 2.5rem);
-      row-gap: clamp(0.75rem, 2vw, 1.25rem);
+      column-gap: 1.5rem;
     }
 
-    main:has(> .board):has(> .scoreboard) > h1,
-    main:has(> .board):has(> .scoreboard) > p,
-    main:has(> .board):has(> .scoreboard) > .editable-names,
-    main:has(> .board):has(> .scoreboard) > .mode-selector,
-    main:has(> .board):has(> .scoreboard) > .difficulty-selector,
-    main:has(> .board):has(> .scoreboard) > .result-message,
-    main:has(> .board):has(> .scoreboard) > button:not(.cell) {
+    main > h1 {
+      grid-row: 1;
+    }
+
+    main > h1,
+    main > p {
       grid-column: 1 / -1;
-      justify-self: center;
     }
 
-    main:has(> .board):has(> .scoreboard) > .board {
+    main > p {
+      grid-row: 2;
+    }
+
+    main > .stage {
       grid-column: 1;
-      grid-row: 6;
+      grid-row: 3;
     }
 
-    main:has(> .board):has(> .scoreboard) > .scoreboard {
+    main > .rail {
       grid-column: 2;
-      grid-row: 6;
-      align-self: center;
-    }
-
-    main:has(> .board):has(> .scoreboard) > .result-message {
-      grid-row: 7;
-    }
-
-    main:has(> .board):has(> .scoreboard) > button:not(.cell) {
-      grid-row: 8;
+      grid-row: 3;
+      display: flex;
+      flex-direction: column;
+      /* Centred against the Board beside it, rather than hanging from the title. */
+      justify-content: safe center;
+      /* A rail taller than the space beside the Board scrolls within itself rather than
+         pushing the Board's row out of shape. */
+      min-block-size: 0;
+      overflow-y: auto;
     }
   }
 }

@@ -23,7 +23,10 @@ export function EditableName({ side, name, onRename }: EditableNameProps) {
   // The name being typed, or null while the field is showing the name the Game holds.
   const [draft, setDraft] = useState<string | null>(null);
   const id = useId();
-  const label = `${sideName(side)} name`;
+  // The Side names the field, and the input carries the fuller name for a screen reader: the
+  // visible label has to stay short enough to leave the name itself room on a phone.
+  const sideLabel = sideName(side);
+  const label = `${sideLabel} name`;
 
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
     setDraft(event.target.value);
@@ -54,12 +57,13 @@ export function EditableName({ side, name, onRename }: EditableNameProps) {
   return (
     <div className="editable-name" data-side={side}>
       <label className="editable-name__label" htmlFor={id}>
-        {label}
+        {sideLabel}
       </label>
       <input
         id={id}
         className="editable-name__input"
         type="text"
+        aria-label={label}
         // The limit is enforced as the name is typed, so nothing is typed only to be cut off.
         maxLength={MAX_PLAYER_NAME_LENGTH}
         value={draft ?? name}

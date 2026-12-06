@@ -125,54 +125,62 @@ export default function Home() {
       <p>
         {describeRound(round, game.playerNames)} · Starter: {game.playerNames[starter]}
       </p>
-      <div className="editable-names" role="group" aria-label="Player names">
-        <EditableName
-          side="rocket"
-          name={game.playerNames.rocket}
-          onRename={(name) => handleRename("rocket", name)}
-        />
-        <EditableName
-          side="asteroid"
-          name={game.playerNames.asteroid}
-          onRename={(name) => handleRename("asteroid", name)}
+      {/* The Board's slot: it takes the height the bands around it leave, so the game stays on
+          one screen at every size. */}
+      <div className="stage">
+        <Board
+          board={round.board}
+          activeSide={accentSide}
+          playerNames={game.playerNames}
+          winningLine={winningLine}
+          locked={isComputerTurn(game)}
+          onPlaceMark={handlePlaceMark}
         />
       </div>
-      <LiveRegion message={describeRound(round, game.playerNames)} />
-      <ModeSelector
-        mode={game.mode}
-        playerSide={game.playerSide}
-        computerSide={computerSide}
-        onSwitchMode={handleSwitchMode}
-        onChooseSide={handleChooseSide}
-      />
-      {game.mode === "vs-computer" && (
-        <DifficultySelector
-          difficulty={game.difficulty}
-          onChooseDifficulty={(difficulty) =>
-            setGame((current) => chooseDifficulty(current, difficulty))
-          }
+      {/* Everything that is not the Board: setting up the Round, and reading it back. On a wide
+          screen this is the rail beside the Board; on a phone it sits under it. */}
+      <div className="rail">
+        <div className="editable-names" role="group" aria-label="Player names">
+          <EditableName
+            side="rocket"
+            name={game.playerNames.rocket}
+            onRename={(name) => handleRename("rocket", name)}
+          />
+          <EditableName
+            side="asteroid"
+            name={game.playerNames.asteroid}
+            onRename={(name) => handleRename("asteroid", name)}
+          />
+        </div>
+        <LiveRegion message={describeRound(round, game.playerNames)} />
+        <ModeSelector
+          mode={game.mode}
+          playerSide={game.playerSide}
+          computerSide={computerSide}
+          onSwitchMode={handleSwitchMode}
+          onChooseSide={handleChooseSide}
         />
-      )}
-      <Board
-        board={round.board}
-        activeSide={accentSide}
-        playerNames={game.playerNames}
-        winningLine={winningLine}
-        locked={isComputerTurn(game)}
-        onPlaceMark={handlePlaceMark}
-      />
-      {round.outcome.status !== "in-progress" && (
-        <ResultMessage outcome={round.outcome} playerNames={game.playerNames} />
-      )}
-      <button type="button" onClick={() => setGame((current) => newGame(current))}>
-        New Game
-      </button>
-      <Scoreboard
-        scores={game.scoreboards[game.mode]}
-        mode={game.mode}
-        playerNames={game.playerNames}
-        onResetScores={() => setGame((current) => resetScores(current, current.mode))}
-      />
+        {game.mode === "vs-computer" && (
+          <DifficultySelector
+            difficulty={game.difficulty}
+            onChooseDifficulty={(difficulty) =>
+              setGame((current) => chooseDifficulty(current, difficulty))
+            }
+          />
+        )}
+        {round.outcome.status !== "in-progress" && (
+          <ResultMessage outcome={round.outcome} playerNames={game.playerNames} />
+        )}
+        <button type="button" onClick={() => setGame((current) => newGame(current))}>
+          New Game
+        </button>
+        <Scoreboard
+          scores={game.scoreboards[game.mode]}
+          mode={game.mode}
+          playerNames={game.playerNames}
+          onResetScores={() => setGame((current) => resetScores(current, current.mode))}
+        />
+      </div>
     </main>
   );
 }
