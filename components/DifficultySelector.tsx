@@ -24,7 +24,12 @@ export function DifficultySelector({ difficulty, onChooseDifficulty }: Difficult
   return (
     <div className="difficulty-selector" data-difficulty={difficulty}>
       <fieldset className="difficulty-selector__group">
-        <legend className="difficulty-selector__legend">Difficulty</legend>
+        {/* The legend names the group; the span beside the choices shows the same word inline,
+            so the row starts at the same edge as the pills under it. */}
+        <legend className="visually-hidden">Difficulty</legend>
+        <span className="difficulty-selector__legend" aria-hidden="true">
+          Difficulty
+        </span>
         {DIFFICULTIES.map((option) => (
           <label key={option.difficulty} className="difficulty-selector__option">
             <input

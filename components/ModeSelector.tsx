@@ -38,7 +38,13 @@ export function ModeSelector({
   return (
     <div className="mode-selector" data-mode={mode}>
       <fieldset className="mode-selector__group">
-        <legend className="mode-selector__legend">Mode</legend>
+        {/* The legend names the group for a screen reader without taking a line of its own; the
+            span beside the choices is the same word, set inline, so every row starts at the same
+            edge as the pills under it. */}
+        <legend className="visually-hidden">Mode</legend>
+        <span className="mode-selector__legend" aria-hidden="true">
+          Mode
+        </span>
         {MODES.map((option) => (
           <label key={option.mode} className="mode-selector__option">
             <input
@@ -55,7 +61,10 @@ export function ModeSelector({
 
       {mode === "vs-computer" && (
         <fieldset className="mode-selector__group">
-          <legend className="mode-selector__legend">Your Side</legend>
+          <legend className="visually-hidden">Your Side</legend>
+          <span className="mode-selector__legend" aria-hidden="true">
+            Your Side
+          </span>
           {SIDES.map((side) => (
             <label key={side} className="mode-selector__option">
               <input

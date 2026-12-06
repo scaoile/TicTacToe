@@ -800,10 +800,11 @@
   ------------------------------------------------------------------------- */
   .result-message {
     display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: center;
-    gap: 0.15rem 0.6rem;
+    /* The tag over the readout, both starting at the panel's left edge: side by side, the
+       sentence began a third of the way across and the panel's two edges stopped agreeing. */
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.15rem;
     width: 100%;
     margin: var(--stack) 0 0;
     padding: 0.4rem 0.7rem;
@@ -869,7 +870,7 @@
   }
 
   .result-message__line {
-    flex: 1 1 12rem;
+    inline-size: 100%;
     text-wrap: pretty;
   }
 
@@ -882,7 +883,9 @@
   .difficulty-selector {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
+    /* Left, not centred: a group of choices is a row of a form, and centring each group gave
+       the panel two different left edges depending on which one was wider. */
+    justify-content: flex-start;
     gap: 0.3rem 0.7rem;
     inline-size: 100%;
     margin: var(--stack) 0 0;
@@ -982,6 +985,20 @@
     border: 0;
   }
 
+  /* Words a screen reader reads and a sighted reader does not: the name a fieldset is known by,
+     while the label a person sees is set inline beside the choices. */
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    clip-path: inset(50%);
+    border: 0;
+  }
+
   /* -------------------------------------------------------------------------
      Interface controls. Cells are excluded: they are the Board, not chrome.
   ------------------------------------------------------------------------- */
@@ -1022,11 +1039,28 @@
       inset 0 0 0 1px rgb(255 255 255 / 0.06);
   }
 
-  /* A page-level control, such as New Game, sits centred under its panel. */
-  .rail > button:not(.cell) {
-    display: block;
+  /* A page-level control, such as New Game, sits centred under its panel, with the sound switch
+     beside it so neither costs a row of its own. */
+  .rail__actions {
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    gap: 0.4rem;
     margin-block-start: var(--stack);
-    margin-inline: auto;
+  }
+
+  .rail__actions > button:not(.cell) {
+    margin-inline: 0;
+  }
+
+  /* The switch says whether the game is speaking, in the word the state is actually in. */
+  .sound-toggle__state {
+    color: var(--hud-ink-dim);
+  }
+
+  .sound-toggle[aria-pressed="true"] .sound-toggle__state {
+    color: var(--accent);
+    text-shadow: 0 0 0.8rem var(--accent-glow);
   }
 
   @media (hover: hover) {
@@ -1091,8 +1125,9 @@
 
       display: grid;
       /* A column for the Board no wider than the Board itself, and one for the rail beside it:
-         the pair is what gets centred, so neither floats in a wide empty column. */
-      grid-template-columns: minmax(0, 34rem) minmax(16rem, 19rem);
+         the pair is what gets centred, so neither floats in a wide empty column. The rail is
+         wide enough to hold a label and its choices on one line. */
+      grid-template-columns: minmax(0, 34rem) minmax(18rem, 24rem);
       grid-template-rows: auto auto minmax(0, 1fr);
       justify-content: center;
       column-gap: 1.5rem;
@@ -1127,6 +1162,14 @@
          pushing the Board's row out of shape. */
       min-block-size: 0;
       overflow-y: auto;
+    }
+
+    /* Room at 24rem for a label column, so every group's choices start at the same edge as
+       every other group's. On a phone the panel is tighter and the label sits right before its
+       own choices instead. */
+    main > .rail .mode-selector__legend,
+    main > .rail .difficulty-selector__legend {
+      min-inline-size: 4.75rem;
     }
   }
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Board } from "@/components/Board";
 import { DifficultySelector } from "@/components/DifficultySelector";
 import { EditableName } from "@/components/EditableName";
@@ -8,6 +8,8 @@ import { LiveRegion } from "@/components/LiveRegion";
 import { ModeSelector } from "@/components/ModeSelector";
 import { ResultMessage } from "@/components/ResultMessage";
 import { Scoreboard } from "@/components/Scoreboard";
+import { SoundToggle } from "@/components/SoundToggle";
+import { useSound } from "@/components/useSound";
 import {
   browserStorage,
   chooseDifficulty,
@@ -25,6 +27,7 @@ import {
   resetScores,
   saveGame,
   switchMode,
+  type Difficulty,
   type Game,
   type Mode,
   type PlayerNames,
@@ -49,6 +52,7 @@ function abandonRoundQuestion(switchName: SwitchName): string {
 export default function Home() {
   const [game, setGame] = useState<Game>(createGame);
   const [restored, setRestored] = useState(false);
+  const { enabled: soundOn, play: playSound, toggle: toggleSound } = useSound();
 
   // The saved Game is restored in the browser only, never during the server render: local
   // storage is an external system, so the restore belongs in an effect rather than in the
@@ -67,13 +71,18 @@ export default function Home() {
 
   // The Computer thinks for half a second before its Mark lands, so that it feels like an
   // opponent rather than an echo of the person's own move. React runs the updater against
-  // the latest Game, so a Mark the person placed in the meantime is never overwritten.
+  // the latest Game, so a Mark the person placed in the meantime is never overwritten. Its
+  // Side is read before the wait, because by the time the Mark lands the Round has moved on.
   useEffect(() => {
     if (!isComputerTurn(game)) return;
 
-    const timer = setTimeout(() => setGame(playComputerMove), COMPUTER_THINKING_MS);
+    const computerMark = game.round.activeSide;
+    const timer = setTimeout(() => {
+      playSound(computerMark);
+      setGame(playComputerMove);
+    }, COMPUTER_THINKING_MS);
     return () => clearTimeout(timer);
-  }, [game]);
+  }, [game, playSound]);
 
   const round = game.round;
   const starter = round.starter;
@@ -81,6 +90,26 @@ export default function Home() {
   const winningLine = round.outcome.status === "win" ? round.outcome.line : null;
   // The Side whose accent the interface wears: the winner's once the Round is decided.
   const accentSide = round.outcome.status === "win" ? round.outcome.side : round.activeSide;
+
+  // A settled Round is heard once, as it settles. Nothing is played for the restore of a Round
+  // that was already settled when the page opened: that result is being remembered, not reached.
+  const armed = useRef(false);
+  const wasSettled = useRef(false);
+  useEffect(() => {
+    const settledNow = round.outcome.status !== "in-progress";
+
+    if (!armed.current) {
+      armed.current = restored;
+      wasSettled.current = settledNow;
+      return;
+    }
+
+    if (settledNow && !wasSettled.current) {
+      playSound(round.outcome.status === "win" ? "win" : "draw");
+    }
+
+    wasSettled.current = settledNow;
+  }, [restored, round.outcome.status, playSound]);
 
   /**
    * Both switches start a fresh Round, so both go through here: the person is asked first when
@@ -94,6 +123,7 @@ export default function Home() {
   ) {
     if (needsConfirmation && !window.confirm(abandonRoundQuestion(switchName))) return;
 
+    playSound("ui");
     setGame(switchGame);
   }
 
@@ -110,9 +140,26 @@ export default function Home() {
   }
 
   function handlePlaceMark(cellIndex: number) {
+    // A Cell that will not take a Mark says nothing: the Board also refuses the Mark below, but
+    // a click that lands on a taken Cell should not sound like a move.
+    if (isComputerTurn(game) || round.outcome.status !== "in-progress") return;
+    if (round.board[cellIndex] !== null) return;
+
+    // The Mark belongs to the Side that is about to place it, which is the Side to move.
+    playSound(round.activeSide);
     // The Board is locked on the Computer's turn; this keeps a Mark from landing out of
     // turn even if the click reaches here anyway.
     setGame((current) => (isComputerTurn(current) ? current : placeMark(current, cellIndex)));
+  }
+
+  function handleNewGame() {
+    playSound("ui");
+    setGame((current) => newGame(current));
+  }
+
+  function handleChooseDifficulty(difficulty: Difficulty) {
+    playSound("ui");
+    setGame((current) => chooseDifficulty(current, difficulty));
   }
 
   function handleRename(side: Side, name: string) {
@@ -163,17 +210,18 @@ export default function Home() {
         {game.mode === "vs-computer" && (
           <DifficultySelector
             difficulty={game.difficulty}
-            onChooseDifficulty={(difficulty) =>
-              setGame((current) => chooseDifficulty(current, difficulty))
-            }
+            onChooseDifficulty={handleChooseDifficulty}
           />
         )}
         {round.outcome.status !== "in-progress" && (
           <ResultMessage outcome={round.outcome} playerNames={game.playerNames} />
         )}
-        <button type="button" onClick={() => setGame((current) => newGame(current))}>
-          New Game
-        </button>
+        <div className="rail__actions">
+          <button type="button" onClick={handleNewGame}>
+            New Game
+          </button>
+          <SoundToggle enabled={soundOn} onToggle={toggleSound} />
+        </div>
         <Scoreboard
           scores={game.scoreboards[game.mode]}
           mode={game.mode}
