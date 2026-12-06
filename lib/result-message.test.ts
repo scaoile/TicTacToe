@@ -3,6 +3,8 @@ import type { PlayerNames } from "./engine";
 import {
   RESULT_MESSAGES,
   resultKind,
+  resultLine,
+  resultLineIndex,
   resultMessage,
   type ResultKind,
   type SettledOutcome,
@@ -221,5 +223,27 @@ describe("resultMessage names", () => {
 
     expect(line).toContain("A$&B");
     expect(line).not.toContain("{winner}");
+  });
+
+  it("keeps the same line when only the names change", () => {
+    const win: SettledOutcome = { status: "win", side: "rocket", line: [0, 1, 2] };
+    // A readout picks its line once and then redraws: the index holds, the names refresh.
+    const index = resultLineIndex(win, always(0.5));
+    const before = resultLine(win, index, DEFAULT_NAMES);
+    const after = resultLine(win, index, RENAMED);
+
+    expect(resultLine(win, index, DEFAULT_NAMES)).toBe(before);
+    expect(after).not.toBe(before);
+    expect(after).toBe(before.replace(DEFAULT_NAMES.rocket, RENAMED.rocket));
+  });
+
+  it("keeps a line index inside the outcome's own set whatever it is given", () => {
+    const win: SettledOutcome = { status: "win", side: "asteroid", line: [0, 1, 2] };
+    const lines = RESULT_MESSAGES["asteroid-win"];
+
+    expect(resultLineIndex(win, always(1))).toBe(lines.length - 1);
+    expect(resultLine(win, -5, DEFAULT_NAMES)).toContain(DEFAULT_NAMES.asteroid);
+    expect(resultLine(win, 99, DEFAULT_NAMES)).toContain(DEFAULT_NAMES.asteroid);
+    expect(resultLine(win, 99, DEFAULT_NAMES)).toContain(DEFAULT_NAMES.rocket);
   });
 });

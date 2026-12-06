@@ -19,10 +19,16 @@ export type Outcome =
   | { readonly status: "win"; readonly side: Side; readonly line: WinningLine }
   | { readonly status: "draw" };
 
-/** The state of one Round: the nine Cells, the active Side and the outcome. */
+/** The state of one Round: the nine Cells, its Starter, the active Side and the outcome. */
 export interface GameState {
   /** The nine Cells, each empty or holding exactly one Mark. */
   readonly board: Board;
+  /**
+   * The Side that opened this Round, and so the Round's Starter. It stays fixed for the whole
+   * Round, including after the Round is completed, so the interface can keep naming the Side
+   * that started the Round the Board still shows.
+   */
+  readonly starter: Side;
   /**
    * The Side that places the next Mark. It alternates after every accepted Mark,
    * including the one that ends the Round.

@@ -73,11 +73,34 @@ export function resultMessage(
   playerNames: PlayerNames,
   random: RandomSource,
 ): string {
+  return resultLine(outcome, resultLineIndex(outcome, random), playerNames);
+}
+
+/**
+ * Which of the outcome's own lines to read out, chosen with the randomness the caller
+ * supplies.
+ *
+ * The choice is separate from writing the line so that the interface can pick once per Round
+ * and keep that line: a redraw for something else, such as a rename or a Reset scores, then
+ * changes the names in the line without swapping the line itself under the reader.
+ */
+export function resultLineIndex(outcome: SettledOutcome, random: RandomSource): number {
   const lines = RESULT_MESSAGES[resultKind(outcome)];
   // A source at the very top of its range still lands on a line rather than falling off
   // the end of the set.
-  const index = Math.min(Math.max(Math.floor(random() * lines.length), 0), lines.length - 1);
-  return fill(lines[index], lineNames(outcome, playerNames));
+  return Math.min(Math.max(Math.floor(random() * lines.length), 0), lines.length - 1);
+}
+
+/** One of the outcome's own lines, at `index`, written over the two Players' names. */
+export function resultLine(
+  outcome: SettledOutcome,
+  index: number,
+  playerNames: PlayerNames,
+): string {
+  const lines = RESULT_MESSAGES[resultKind(outcome)];
+  const line = lines[Math.min(Math.max(index, 0), lines.length - 1)];
+
+  return fill(line, lineNames(outcome, playerNames));
 }
 
 /**

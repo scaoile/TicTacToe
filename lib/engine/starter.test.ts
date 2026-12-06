@@ -75,6 +75,16 @@ describe("a completed Round", () => {
     expect(newGame(drawn).round.activeSide).toBe("asteroid");
   });
 
+  it("keeps naming the Side that opened it after it is completed", () => {
+    const won = play(ROCKET_WIN);
+
+    // The Mode's Starter has moved on to the next Round, while the Round still on the Board
+    // goes on naming the Side that opened it.
+    expect(won.starters[DEFAULT_MODE]).toBe("asteroid");
+    expect(won.round.starter).toBe("rocket");
+    expect(newGame(won).round.starter).toBe("asteroid");
+  });
+
   it("flips the Starter back again after the following Round is completed", () => {
     const twoRounds = playFrom(newGame(play(DRAW)), DRAW);
 

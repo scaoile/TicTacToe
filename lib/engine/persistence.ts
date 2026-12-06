@@ -74,7 +74,9 @@ function readRound(value: unknown, starter: Side): GameState {
   if (board === null || activeSide === null) return newRound(starter);
 
   const outcome = readOutcome(round.outcome, board);
-  return outcome === null ? newRound(starter) : { board, activeSide, outcome };
+  if (outcome === null) return newRound(starter);
+
+  return { board, starter: readSide(round.starter) ?? starter, activeSide, outcome };
 }
 
 /** The nine stored Cells, or null when they are not nine Cells holding valid Marks. */

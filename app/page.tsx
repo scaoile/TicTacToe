@@ -66,7 +66,7 @@ export default function Home() {
   }, [game]);
 
   const round = game.round;
-  const starter = game.starters[game.mode];
+  const starter = round.starter;
   const computerSide = otherSide(game.playerSide);
   const winningLine = round.outcome.status === "win" ? round.outcome.line : null;
   // The Side whose accent the interface wears: the winner's once the Round is decided.

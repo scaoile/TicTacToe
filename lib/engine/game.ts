@@ -47,6 +47,7 @@ const FIRST_STARTERS: Starters = { "two-player": "rocket", "vs-computer": "rocke
 export function newRound(starter: Side = "rocket"): GameState {
   return {
     board: EMPTY_BOARD,
+    starter,
     activeSide: starter,
     outcome: { status: "in-progress" },
   };
@@ -219,6 +220,7 @@ function placeRoundMark(state: GameState, cellIndex: number): GameState {
 
   return {
     board,
+    starter: state.starter,
     activeSide: otherSide(side),
     outcome: findOutcome(board, side),
   };

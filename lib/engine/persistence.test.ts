@@ -193,7 +193,22 @@ describe("parseGame", () => {
   it("opens the fallback Round with the stored Starter of the Mode being played", () => {
     const restored = parseGame('{"starters":{"two-player":"asteroid"},"round":"nope"}');
 
-    expect(restored.round).toEqual({ ...createGame().round, activeSide: "asteroid" });
+    // The fresh Round is opened by that Starter, so it is both the Starter and the active Side.
+    expect(restored.round).toEqual({ ...createGame().round, starter: "asteroid", activeSide: "asteroid" });
     expect(restored.round.activeSide).toBe("asteroid");
+  });
+
+  it("keeps the Starter the stored Round was opened by", () => {
+    const restored = parseGame({
+      round: {
+        board: ["asteroid", null, null, null, null, null, null, null, null],
+        starter: "asteroid",
+        activeSide: "rocket",
+        outcome: { status: "in-progress" },
+      },
+    });
+
+    expect(restored.round.starter).toBe("asteroid");
+    expect(restored.round.activeSide).toBe("rocket");
   });
 });
