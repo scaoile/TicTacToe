@@ -128,11 +128,30 @@ function openSoundscape(): Soundscape {
 export type Sound = {
   /** Whether the game is making a noise. */
   readonly enabled: boolean;
+  /**
+   * Whether this browser can make the game's noises at all: it needs Web Audio, and it needs to
+   * be able to decode the format the files are in.
+   */
+  readonly supported: boolean;
   /** Raises one Cue, or does nothing when the sound is off. */
   readonly play: (cue: Cue) => void;
   /** Flips the sound on or off, and remembers the choice. */
   readonly toggle: () => void;
 };
+
+/**
+ * Whether this browser can play the game's audio.
+ *
+ * Two things are asked. Web Audio, because that is how the files are played. And whether the
+ * browser can decode Ogg Vorbis, because that is what the files are: Safari cannot, and asking it
+ * to try means fetching six files that can only fail to decode.
+ */
+function canPlayGameAudio(): boolean {
+  if (typeof window === "undefined") return false;
+  if (typeof window.AudioContext !== "function") return false;
+
+  return document.createElement("audio").canPlayType('audio/ogg; codecs="vorbis"') !== "";
+}
 
 /**
  * The game's sound.
@@ -144,15 +163,29 @@ export type Sound = {
  */
 export function useSound(): Sound {
   const [enabled, setEnabled] = useState(true);
+  const [supported, setSupported] = useState(true);
   // Read by the callbacks below, which must not re-create themselves on every toggle.
   const enabledRef = useRef(true);
+  const supportedRef = useRef(true);
   const soundscape = useRef<Soundscape | null>(null);
 
-  const open = useCallback((): Soundscape => {
+  const open = useCallback((): Soundscape | null => {
+    if (!supportedRef.current) return null;
+
     const running = soundscape.current;
     if (running) return running;
 
-    const opened = openSoundscape();
+    let opened: Soundscape;
+    try {
+      opened = openSoundscape();
+    } catch {
+      // Web Audio is there but refused to start. The game goes on in silence rather than
+      // failing the move that asked for a noise.
+      supportedRef.current = false;
+      setSupported(false);
+      return null;
+    }
+
     opened.setMuted(!enabledRef.current);
     soundscape.current = opened;
     return opened;
@@ -161,7 +194,12 @@ export function useSound(): Sound {
   const play = useCallback(
     (cue: Cue) => {
       if (!enabledRef.current) return;
-      open().play(cue);
+
+      try {
+        open()?.play(cue);
+      } catch {
+        // A sound is never worth a broken move: whatever went wrong here, the game continues.
+      }
     },
     [open],
   );
@@ -179,16 +217,20 @@ export function useSound(): Sound {
 
     if (next) {
       const opened = open();
-      opened.setMuted(false);
-      opened.play("ui");
+      opened?.play("ui");
       return;
     }
 
     soundscape.current?.setMuted(true);
   }, [open]);
 
-  // The saved choice is read after mount, never during the render the server also produces.
+  // The saved choice, and whether this browser can play the game's audio at all, are both read
+  // after mount: the server renders neither, and asking here keeps the first render identical on
+  // both sides.
   useEffect(() => {
+    const canPlay = canPlayGameAudio();
+    supportedRef.current = canPlay;
+
     let saved: string | null = null;
     try {
       saved = window.localStorage.getItem(SOUND_KEY);
@@ -197,7 +239,8 @@ export function useSound(): Sound {
     }
 
     enabledRef.current = saved !== "off";
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- one read of the saved choice
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one read of what this browser can do
+    setSupported(canPlay);
     setEnabled(saved !== "off");
   }, []);
 
@@ -223,5 +266,5 @@ export function useSound(): Sound {
     [],
   );
 
-  return { enabled, play, toggle };
+  return { enabled, supported, play, toggle };
 }

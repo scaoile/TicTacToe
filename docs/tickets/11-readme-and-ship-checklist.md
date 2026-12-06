@@ -76,3 +76,24 @@ Every user-facing string was enumerated and read against `GLOSSARY.md`: `metadat
 ### Follow-up after the code review
 
 Two defects found by the spec-axis review were fixed after the verification above, both outside this ticket's files but worth recording because they change what a person will see on the live site. The Round now carries its own Starter, so the status line keeps naming the Side that opened the Round on the Board instead of switching to the next Round's Starter the moment the Round is won. And the mission-control readout now picks its line once per Round: a redraw for an unrelated reason, such as a rename or a Reset scores, refreshes the names in the line without swapping the line itself. The suite is now 160 tests, `npm run build` still succeeds, and the served build was re-checked - nine Cells, `Rocket to move · Starter: Rocket`, and `/icon.svg` as the tab icon.
+
+### Audit of the two open boxes
+
+Both boxes are about the *deployed* site, and nothing has been deployed: `vercel` was never
+installed or linked, and publishing is not something to do unasked. They stay open.
+
+What can be done without a deployment is the substance behind the first box, so it was done against
+the production build served locally, and it holds:
+
+- **Players take turns.** One Mark: `Asteroid to move · Starter: Rocket`. A second: `Rocket to move`.
+- **A Win or a Draw is announced.** A Rocket top-row Win leaves the live region reading `Rocket
+  wins`, and a Draw leaves it reading `Draw`; in both cases the mission-control readout appears
+  beneath the Board. The live region is `role="status"`, so it is spoken without stealing focus.
+- **New Game starts over.** The Board empties to nine empty Cells, the status line names the Side to
+  move, and the Starter alternates after a completed Round — Rocket in the first Round of a session,
+  Asteroid in the second. Pressing New Game again on an unplayed Round leaves the Starter where it
+  is, which is the Abandoned Round rule ticket 03 sets out: an unplayed Round hands nothing over.
+
+So the first box is a deployment and three clicks away from being true; nothing in the game stands
+in its way. The second is the same deployment with two browser widths, and both of those widths are
+already measured for the local build at 360×640 and at 1440×900 in ticket 17.

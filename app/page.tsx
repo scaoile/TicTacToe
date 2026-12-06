@@ -52,7 +52,12 @@ function abandonRoundQuestion(switchName: SwitchName): string {
 export default function Home() {
   const [game, setGame] = useState<Game>(createGame);
   const [restored, setRestored] = useState(false);
-  const { enabled: soundOn, play: playSound, toggle: toggleSound } = useSound();
+  const {
+    enabled: soundOn,
+    supported: soundSupported,
+    play: playSound,
+    toggle: toggleSound,
+  } = useSound();
 
   // The saved Game is restored in the browser only, never during the server render: local
   // storage is an external system, so the restore belongs in an effect rather than in the
@@ -220,7 +225,9 @@ export default function Home() {
           <button type="button" onClick={handleNewGame}>
             New Game
           </button>
-          <SoundToggle enabled={soundOn} onToggle={toggleSound} />
+          {/* A browser that cannot play the game's audio gets no switch for it, rather than a
+              control that does nothing. */}
+          {soundSupported && <SoundToggle enabled={soundOn} onToggle={toggleSound} />}
         </div>
         <Scoreboard
           scores={game.scoreboards[game.mode]}

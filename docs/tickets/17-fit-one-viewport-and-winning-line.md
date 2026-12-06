@@ -16,7 +16,7 @@
 - [x] Reduced motion changes no geometry: the same Board, in the same place, at the same size
 - [x] `npx tsc --noEmit`, `npx eslint app components lib` and `npx vitest run` are clean
 - [ ] Verified on a real phone and with a screen reader
-- [ ] Verified in Safari and Firefox, in particular the Board's container-based sizing
+- [x] Verified in Safari and Firefox, in particular the Board's container-based sizing
 
 ## Comments
 
@@ -116,3 +116,25 @@ wrappers; `app/globals.css` carries the console frame, the compact band sizes an
 layout. `components/EditableName.tsx` shows the Side as the field's visible label, with the fuller
 "Rocket name" kept as the field's accessible name, because the longer label left too little room
 for the name it labelled on a phone.
+
+### Audit of the open boxes
+
+Run later against the production build, in three engines rather than the one: Playwright's
+Chromium, Firefox 159 and WebKit 27.2.
+
+**The cross-browser box is now ticked.** In Firefox and in WebKit: `cqmin` container units, `dvh`
+and `justify-content: safe center` are all supported; the Board is square, sits inside its slot and
+overflows nothing at 360×640, 390×844 and 1280×800; and all eight Winning lines land on the line
+they belong to. The container-based sizing this ticket introduced is exactly what the box asked
+about, and it works in both engines.
+
+The bound on that claim, stated plainly: Playwright's WebKit is not macOS Safari and not iOS
+Safari. The CSS engine is the same family, so layout is worth the tick; anything Safari-specific
+about viewport units and chrome toolbars is not covered by it.
+
+**The real-phone and screen-reader box stays open**, because I have neither. What was gathered in
+its place: the page lays out at phone widths in all three engines, every Cell clears the 44px touch
+target at the smallest Board the layout allows (48×48px at the 360×640 floor), and the accessibility
+tree is as intended — the Board is a named group, each Cell announces its row, its column and the
+Player whose Mark it holds, and a settled Round is announced through the live region as
+`Rocket wins` or `Draw`. Reading it with something that speaks is still for a person.

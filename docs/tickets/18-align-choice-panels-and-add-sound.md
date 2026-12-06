@@ -20,6 +20,7 @@
 - [x] Every audio file is CC0, and where each came from is written down beside them
 - [x] The whole game still fits one viewport at every size, in the emptiest and the busiest state
 - [x] `npx tsc --noEmit`, `npx eslint app components lib` and `npx vitest run` are clean
+- [x] A browser that cannot play the game's audio still plays the game, with no error and no dead control
 - [ ] Listened to on a real device, with the mix judged by ear
 - [ ] The sounds still start in Safari and on iOS, where the audio rules are stricter
 
@@ -66,6 +67,40 @@ The switch is a toggle button beside New Game — one row rather than two, so it
 
 In headless Chromium, by instrumenting `AudioContext`: one context is created on the first gesture and no sooner; two sources are already running before any Mark (the bed and the switch's click); after two Marks there are four, and the requests for `laser-small.ogg` and `impact-mining.ogg` appear; all six files serve `200 audio/ogg`; the switch reads "Sound on" → "Sound off", flips `aria-pressed`, writes `off` to storage and comes back `false` after a reload. No console errors.
 
-### Still open
+### Audit of the open boxes
 
-I cannot hear the result, so the last two boxes are for a person: whether the mix is right — the bed may want to sit lower — and whether Safari and iOS let the bed start as this does. Nothing in the engine or the tests changed: 220 tests still pass, and the sound has no test of its own because the Web Audio API cannot run under the runner this project uses; it was verified through the browser instead, which is the honest seam for it.
+Run later against the production build in three engines: Chromium, Firefox 159 and WebKit 27.2.
+The second of the two open boxes turned out not to be unproven but **wrong**, and finding that
+turned up a defect worth more than the box.
+
+**Safari cannot play these files.** WebKit reports
+`canPlayType('audio/ogg; codecs="vorbis"')` as `""` — it does not decode Vorbis at all (MP3 comes
+back `"probably"`). Every one of the six files is Ogg Vorbis, so on Safari and on iOS the game makes
+no sound, the background bed included. The box stays open; it now has a known cause instead of a
+suspicion, and two ways to close it:
+
+1. Ship MP3 alongside the Ogg and choose at load time by `canPlayType`, keeping Ogg for the browsers
+   that decode it cleanly and looping the MP3 only where there is no choice. Needs a transcoder —
+   there is no `ffmpeg` on this machine, and the CC0 index carries Ogg only, so nothing can be
+   converted here without installing one.
+2. Swap the six files for CC0 sounds that already ship as MP3. Cheaper, but the sounds were chosen
+   for this game and replacing them is a listening decision, not a conversion.
+
+**A defect found while asking.** The first engine check showed the game could not place a mark at
+all in WebKit: `ReferenceError: Can't find variable: AudioContext`, thrown on every interaction.
+`handlePlaceMark` raised its cue *before* calling `setGame`, and opening the soundscape threw, so
+the move never landed. Any browser without Web Audio — or with it refused — was unplayable, and that
+is a fault this ticket introduced.
+
+Fixed in `components/useSound.ts`: `canPlayGameAudio()` asks for Web Audio and for a decodable
+format before anything is opened; `open()` returns `null` rather than throwing, and stops trying;
+`play()` is wrapped so a sound can never stand between a person and a move; and the page renders no
+sound switch at all where there is no sound to switch. Re-checked in all three engines: Chromium and
+Firefox place a mark, fetch their two files and keep the switch; WebKit places a mark, fetches no
+audio, shows no switch, and logs nothing. The game is playable everywhere and silent only where it
+must be.
+
+**What is still open.** The listening box, and the format question above. Everything else in this
+ticket is now checked against an engine rather than asserted. 220 tests, `tsc`, `eslint` and
+`npm run build` are all clean after the fix.
+
